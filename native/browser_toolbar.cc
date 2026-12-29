@@ -1,12 +1,17 @@
 #include "browser_toolbar.h"
+#include "browser_address.h"
+#include "download_activity.h"
 
+#include <string_view>
 #include <utility>
 
 #include "base/functional/bind.h"
+#include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/single_thread_task_runner.h"
 #include "chrome/app/chrome_command_ids.h"
 #include "chrome/browser/autocomplete/autocomplete_classifier_factory.h"
+#include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser_commands.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/extensions/extensions_container.h"
@@ -15,11 +20,11 @@
 #include "chrome/browser/ui/toolbar/toolbar_action_view_model.h"
 #include "chrome/browser/ui/toolbar/toolbar_actions_model.h"
 #include "chrome/browser/ui/view_ids.h"
-#include "chrome/common/webui_url_constants.h"
 #include "components/omnibox/browser/autocomplete_classifier.h"
 #include "components/omnibox/browser/autocomplete_match.h"
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/web_contents.h"
+#include "content/public/common/url_constants.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/base/mojom/menu_source_type.mojom.h"
 #include "ui/base/page_transition_types.h"
@@ -39,8 +44,68 @@ namespace {
 
 constexpr int kFirstItem = 100000;
 
+constexpr std::string_view kPagePrefix = "huazhu://";
+
+constexpr std::u16string_view InternalTitle(std::string_view host) {
+  if (host == "newtab" || host == "new-tab-page" ||
+      host == "new-tab-page-third-party") {
+    return u"新标签页";
+  }
+  if (host == "settings") return u"设置";
+  if (host == "history") return u"历史记录";
+  if (host == "downloads") return u"下载记录";
+  if (host == "extensions") return u"扩展程序";
+  if (host == "bookmarks") return u"书签管理器";
+  return {};
+}
+
+bool IsPrivateScheme(const GURL& url) {
+  return url.SchemeIs(content::kChromeUIScheme) ||
+         url.scheme().starts_with("chrome-") || url.SchemeIs("devtools");
+}
+
+GURL InternalPage(std::string_view input) {
+  if (!base::StartsWith(input, kPagePrefix, base::CompareCase::INSENSITIVE_ASCII)) {
+    return {};
+  }
+  auto normalized = std::string(kPagePrefix);
+  normalized.append(input.substr(kPagePrefix.size()));
+  return GURL(BrowserNavigationAddress(normalized));
+}
+
+std::u16string DisplayAddress(const GURL& url) {
+  if (!url.is_valid()) return {};
+  if (IsPrivateScheme(url)) {
+    if (InternalTitle(url.host()) == u"新标签页") return {};
+    return base::UTF8ToUTF16(BrowserDisplayAddress(url.spec()));
+  }
+  if (url.SchemeIs(content::kViewSourceScheme)) {
+    const GURL inner(url.GetContent());
+    return inner.SchemeIsHTTPOrHTTPS() ? u"view-source:" + DisplayAddress(inner)
+                                       : std::u16string();
+  }
+  GURL::Replacements clean;
+  clean.ClearUsername();
+  clean.ClearPassword();
+  return base::UTF8ToUTF16(url.ReplaceComponents(clean).spec());
+}
+
 std::u16string TabTitle(content::WebContents* contents) {
+  const auto& url = contents->GetVisibleURL();
+  if (url.SchemeIs("chrome-extension")) {
+    const auto& title = contents->GetTitle();
+    if (title.empty() || title.find(u"chrome-extension:") != std::u16string::npos) {
+      return u"扩展程序";
+    }
+    return title;
+  }
+  if (IsPrivateScheme(url)) {
+    const auto text = InternalTitle(url.host());
+    return text.empty() ? u"华助浏览器" : std::u16string(text);
+  }
   const auto& title = contents->GetTitle();
+  if (url.SchemeIs(content::kViewSourceScheme) &&
+      IsPrivateScheme(GURL(url.GetContent()))) return u"华助浏览器";
   return title.empty() ? u"新标签页" : title;
 }
 
@@ -55,6 +120,11 @@ views::MdTextButton* Button(views::View* row,
 }
 
 }  // namespace
+
+std::u16string BrowserToolbar::WindowTitle(BrowserWindowInterface& browser) {
+  auto* page = browser.GetTabStripModel()->GetActiveWebContents();
+  return page ? TabTitle(page) : u"华助浏览器";
+}
 
 BrowserToolbar::BrowserToolbar(BrowserWindowInterface& browser)
     : browser_(browser.GetWeakPtr()), model_(browser.GetTabStripModel()) {
@@ -100,6 +170,12 @@ BrowserToolbar::BrowserToolbar(BrowserWindowInterface& browser)
   address_->SetPlaceholderText(u"搜索或输入网址");
   address_->GetViewAccessibility().SetName(u"地址栏");
   row->SetFlexForView(address_, 1);
+  downloads_button_ = Button(row, u"", command(IDC_SHOW_DOWNLOADS));
+  downloads_button_->SetTooltipText(u"下载记录");
+  downloads_button_->SetVisible(false);
+  downloads_ = std::make_unique<DownloadActivity>(
+      browser.GetProfile()->GetDownloadManager(),
+      base::BindRepeating(&BrowserToolbar::Refresh, GetWeakPtr()));
   extensions_button_ = Button(row, u"扩展", base::BindRepeating(
       &BrowserToolbar::ToggleExtensions, GetWeakPtr()));
   menu_button_ = Button(row, u"菜单", base::BindRepeating(
@@ -153,19 +229,14 @@ void BrowserToolbar::Update() {
   back_->SetEnabled(page && page->GetController().CanGoBack());
   forward_->SetEnabled(page && page->GetController().CanGoForward());
   reload_->SetEnabled(page != nullptr);
+  downloads_button_->SetText(downloads_->label());
+  downloads_button_->SetVisible(!downloads_->label().empty());
   reload_->SetText(page && page->IsLoading() ? u"停止" : u"刷新");
   const auto active = page ? model_->GetActiveTab()->GetHandle() : tabs::TabHandle();
   const bool switched = active != active_;
   active_ = active;
   const GURL url = page ? page->GetVisibleURL() : GURL();
-  std::u16string address;
-  if (url.is_valid() && url != GURL(chrome::kChromeUINewTabURL) &&
-      url != GURL(chrome::kChromeUINewTabPageThirdPartyURL)) {
-    GURL::Replacements clean;
-    clean.ClearUsername();
-    clean.ClearPassword();
-    address = base::UTF8ToUTF16(url.ReplaceComponents(clean).spec());
-  }
+  const auto address = DisplayAddress(url);
   if (switched || displayed_url_ != address) {
     displayed_url_ = address;
     address_->SetText(displayed_url_);
@@ -252,18 +323,30 @@ void BrowserToolbar::Navigate() {
   if (!model_ || !browser_ || address_->GetText().empty()) {
     return;
   }
-  auto* classifier = AutocompleteClassifierFactory::GetForProfile(
-      browser_->GetProfile());
   auto* page = model_->GetActiveWebContents();
-  if (!classifier || !page) {
-    return;
+  if (!page) return;
+  const auto text = base::TrimWhitespace(address_->GetText(), base::TRIM_ALL);
+  const std::string input = base::UTF16ToUTF8(text);
+  GURL url;
+  if (base::StartsWith(input, "huazhu:", base::CompareCase::INSENSITIVE_ASCII)) {
+    url = InternalPage(input);
+  } else {
+    auto* classifier = AutocompleteClassifierFactory::GetForProfile(
+        browser_->GetProfile());
+    if (!classifier) return;
+    AutocompleteMatch match;
+    classifier->Classify(std::u16string(text), false, false,
+                         metrics::OmniboxEventProto::BLANK, &match, nullptr);
+    url = match.destination_url;
+    if (IsPrivateScheme(url) || IsPrivateScheme(GURL(input)) ||
+        url.SchemeIs("javascript") || url.SchemeIs("data") ||
+        (url.SchemeIs(content::kViewSourceScheme) &&
+         !GURL(url.GetContent()).SchemeIsHTTPOrHTTPS())) {
+      url = GURL();
+    }
   }
-  AutocompleteMatch match;
-  classifier->Classify(std::u16string(address_->GetText()), false, false,
-                       metrics::OmniboxEventProto::BLANK, &match, nullptr);
-  const auto& url = match.destination_url;
-  if (!url.is_valid() || url.SchemeIs("javascript") ||
-      url.SchemeIs("chrome-untrusted") || url.SchemeIs("data")) {
+  if (!url.is_valid()) {
+    address_->SetText(displayed_url_);
     return;
   }
   content::NavigationController::LoadURLParams params(url);

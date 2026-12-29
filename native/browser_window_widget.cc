@@ -11,6 +11,8 @@
 
 #include "base/check.h"
 #include "base/functional/bind.h"
+#include "base/functional/callback_helpers.h"
+#include "base/strings/string_number_conversions.h"
 #include "base/i18n/rtl.h"
 #include "base/memory/raw_ref.h"
 #include "chrome/app/chrome_command_ids.h"
@@ -44,7 +46,9 @@
 #include "chrome/browser/ui/views/incognito_clear_browsing_data_dialog_coordinator.h"
 #include "chrome/browser/ui/views/intent_picker_bubble_view.h"
 #include "chrome/browser/ui/views/translate/translate_bubble_controller.h"
-#include "chrome/browser/ui/views/download/download_in_progress_dialog_view.h"
+#include "confirmation_style.h"
+#include "components/constrained_window/constrained_window_views.h"
+#include "ui/base/mojom/ui_base_types.mojom-shared.h"
 #include "chrome/browser/ui/views/exclusive_access/widget_exclusive_access_context.h"
 #include "chrome/browser/ui/views/extensions/extensions_container_views.h"
 #include "chrome/browser/ui/views/eye_dropper/eye_dropper.h"
@@ -58,7 +62,6 @@
 #include "chrome/browser/ui/web_applications/app_browser_controller.h"
 #include "chrome/browser/ui/web_modal/widget_modal_dialog_host.h"
 #include "chrome/browser/ui/webui/webui_toolbar/webui_toolbar_extensions_container.h"
-#include "chrome/browser/ui/window_metadata/window_metadata_controller.h"
 #include "chrome/browser/ui/window_sizer/window_sizer.h"
 #include "components/input/native_web_keyboard_event.h"
 #include "components/strings/grit/components_strings.h"
@@ -118,8 +121,7 @@ class BrowserFindBarOwner final : public FindBarOwner {
   std::u16string GetFindBarAccessibleWindowTitle() override {
     return l10n_util::GetStringFUTF16(
         IDS_FIND_IN_PAGE_ACCESSIBLE_TITLE,
-        WindowMetadataController::From(&*browser_)
-            ->GetWindowTitleForCurrentTab(/*include_app_name=*/false));
+        BrowserToolbar::WindowTitle(*browser_));
   }
 
   void OnFindBarVisibilityChanged(gfx::Rect visible_bounds) override {
@@ -270,8 +272,7 @@ class BrowserWidgetDelegate final : public views::WidgetDelegate {
   }
 
   std::u16string GetWindowTitle() const override {
-    return WindowMetadataController::From(&*browser_)
-        ->GetWindowTitleForCurrentTab(/*include_app_name=*/false);
+    return BrowserToolbar::WindowTitle(*browser_);
   }
 
  private:
@@ -878,8 +879,31 @@ void BrowserWindowWidget::ConfirmBrowserCloseWithPendingDownloads(
   if (auto* frame = widget_.non_client_view()) {
     frame->ResetWindowControls();
   }
-  DownloadInProgressDialogView::Show(GetNativeWindow(), download_count,
-                                    dialog_type, std::move(callback));
+  auto dialog = std::make_unique<views::DialogDelegate>();
+  auto* contents = dialog.get();
+  const auto title = u"还有 " + base::NumberToString16(download_count) +
+                     u" 个文件正在下载";
+  ConfigureConfirmation(*dialog);
+  dialog->SetTitle(title);
+  dialog->SetShowCloseButton(false);
+  dialog->SetModalType(ui::mojom::ModalType::kWindow);
+  dialog->SetDefaultButton(static_cast<int>(ui::mojom::DialogButton::kCancel));
+  dialog->SetButtonLabel(ui::mojom::DialogButton::kOk, u"取消下载并关闭");
+  dialog->SetButtonLabel(ui::mojom::DialogButton::kCancel, u"继续下载");
+  auto message = std::make_unique<views::Label>(
+      u"现在关闭浏览器会取消尚未完成的下载。");
+  message->SetMultiLine(true);
+  message->SetHorizontalAlignment(gfx::ALIGN_LEFT);
+  dialog->SetContentsView(std::move(message));
+  auto [leave, stay] = base::SplitOnceCallback(std::move(callback));
+  auto [cancel, close] = base::SplitOnceCallback(std::move(stay));
+  dialog->SetAcceptCallback(base::BindOnce(std::move(leave), true));
+  dialog->SetCancelCallback(base::BindOnce(std::move(cancel), false));
+  dialog->SetCloseCallback(base::BindOnce(std::move(close), false));
+  auto* prompt = constrained_window::CreateBrowserModalDialogViews(
+      std::move(dialog), GetNativeWindow());
+  StyleConfirmation(*contents, ConfirmationTitle(title));
+  prompt->Show();
 }
 
 void BrowserWindowWidget::ShowEmojiPanel() {

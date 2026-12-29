@@ -10,13 +10,47 @@
   <header class="page-header">
     <h1>下载记录</h1>
     <label class="search"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" aria-label="搜索下载记录" autocomplete="off" placeholder="搜索下载记录"></label>
+    <button type="button" id="downloads-folder" hidden>打开下载目录</button>
   </header>
   <div class="page-layout">
     <main class="page-main">
-      <div id="records" aria-live="polite" aria-busy="true"></div>
+      <button type="button" id="undo-removal" hidden>撤销移除记录</button>
+      <div id="download-status" role="status">正在读取下载记录…</div>
+      <div id="records" aria-busy="true"></div>
       <div class="more" hidden><button type="button" id="more">加载更早的记录</button></div>
     </main>
   </div>
+  <template id="download-card">
+    <li class="download-row">
+      <svg class="download-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
+      </svg>
+      <div class="download-info">
+        <bdi class="download-name"></bdi>
+        <div class="download-meta"></div>
+        <div class="download-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" hidden>
+          <svg width="100%" height="100%" aria-hidden="true"><rect height="100%" width="0" fill="currentColor"/></svg>
+        </div>
+        <div class="download-stats">
+          <span class="download-state"></span>
+          <span class="download-percent"></span>
+          <span class="download-amount"></span>
+          <span class="download-speed"></span>
+        </div>
+        <div class="download-warning"></div>
+      </div>
+      <div class="download-actions"></div>
+    </li>
+  </template>
+  <dialog id="keep-dialog" role="alertdialog" aria-labelledby="keep-title" aria-describedby="keep-file keep-risk">
+    <h2 id="keep-title">确认保留文件？</h2>
+    <p id="keep-file" dir="auto"></p>
+    <p id="keep-risk"></p>
+    <div class="dialog-actions">
+      <button type="button" id="keep-back" autofocus>返回</button>
+      <button type="button" id="keep-confirm">仍然保留</button>
+    </div>
+  </dialog>
   <script type="module" src="/huazhu_downloads_bridge.js"></script>
 </body>
 </html>

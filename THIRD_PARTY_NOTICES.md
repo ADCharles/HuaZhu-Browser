@@ -36,4 +36,4 @@
 
 再分发相关源码时，请一并保留适用的版权声明、许可条件和免责声明。分发编译产物时，可在随附文档或材料中提供适用的许可文本。Chromium 还会引入其他组件，具体清单随构建目标和选项变化。
 
-[args.gn](args.gn) 启用 `generate_about_credits`。Chromium 的[许可生成工具](https://chromium.googlesource.com/chromium/src/+/5ff9b21a37fbc784561076fb23670ae4694bb605/tools/licenses/licenses.py) 生成 `about_credits.html`，可通过 `chrome://credits/` 查阅。[离线整理工具](tools/credits.py) 将该文件中的组件声明与上表三份文本放在同一页面。发布构建时，建议将原始清单一同保留，并按实际随附组件的条款核对源码提供方式及其他分发义务。
+[args.gn](args.gn) 启用 `generate_about_credits`。Chromium 的[许可生成工具](https://chromium.googlesource.com/chromium/src/+/5ff9b21a37fbc784561076fb23670ae4694bb605/tools/licenses/licenses.py) 生成 `about_credits.html`。[离线整理工具](tools/credits.py) 将该文件中的组件声明与上表三份文本放在同一页面。发布构建时，建议将原始清单一同保留，并按实际随附组件的条款核对源码提供方式及其他分发义务。

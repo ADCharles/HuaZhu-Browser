@@ -22,6 +22,8 @@ class MenuRunner;
 
 namespace huazhu {
 
+class DownloadActivity;
+
 class BrowserToolbar final : public views::BoxLayoutView,
                              private TabStripModelObserver,
                              private views::TextfieldController,
@@ -31,6 +33,8 @@ class BrowserToolbar final : public views::BoxLayoutView,
  public:
   explicit BrowserToolbar(BrowserWindowInterface& browser);
   ~BrowserToolbar() override;
+
+  static std::u16string WindowTitle(BrowserWindowInterface& browser);
 
   base::WeakPtr<BrowserToolbar> GetWeakPtr();
   void Refresh();
@@ -61,6 +65,8 @@ class BrowserToolbar final : public views::BoxLayoutView,
   raw_ptr<views::MdTextButton> back_ = nullptr;
   raw_ptr<views::MdTextButton> forward_ = nullptr;
   raw_ptr<views::MdTextButton> reload_ = nullptr;
+  raw_ptr<views::MdTextButton> downloads_button_ = nullptr;
+  std::unique_ptr<DownloadActivity> downloads_;
   raw_ptr<views::MdTextButton> menu_button_ = nullptr;
   raw_ptr<views::MdTextButton> extensions_button_ = nullptr;
   raw_ptr<views::Textfield> address_ = nullptr;

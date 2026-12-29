@@ -6,7 +6,13 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
+
+if __package__:
+    from . import credits
+else:
+    import credits
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = json.loads((ROOT / "chromium.json").read_text(encoding="utf-8"))
@@ -14,7 +20,8 @@ RESOURCE = "chrome/browser/resources"
 UI = "chrome/browser/ui"
 NATIVE = (
     "BUILD.gn", "browser_page_view.cc", "browser_page_view.h",
-    "browser_toolbar.cc", "browser_toolbar.h", "browser_window_factory.cc",
+    "browser_address.h", "browser_toolbar.cc", "browser_toolbar.h", "download_activity.cc",
+    "download_activity.h", "browser_window_factory.cc",
     "browser_window_widget.cc", "browser_window_widget.h", "confirmation_style.h",
 )
 PAGES = {
@@ -58,11 +65,32 @@ def read_source(name):
     return data
 
 
-def overlay():
+def chromium_credits(src):
+    generator = checked_path(src, "tools/licenses/licenses.py")
+    # The upstream CLI requires a filename. Keep it outside the source overlay.
+    with tempfile.NamedTemporaryFile(suffix=".html", delete=False) as output:
+        path = Path(output.name)
+    try:
+        result = subprocess.run(
+            [sys.executable, "-B", str(generator), "credits", "--target-os=win", str(path)],
+            cwd=src, check=False)
+        if result.returncode:
+            raise ValueError("第三方组件许可生成失败，请检查源码与依赖是否完整。")
+        return path.read_text(encoding="utf-8")
+    finally:
+        path.unlink(missing_ok=True)
+
+
+def overlay(credit_source=None):
     files = {}
 
     def add(name, dest):
         data = read_source(name)
+        if name == "webui/settings/huazhu_settings.html":
+            marker = b"<!-- huazhu-licenses -->"
+            if data.count(marker) != 1:
+                raise ValueError("设置页缺少唯一的开源软件声明位置。")
+            data = data.replace(marker, credits.disclosures(credit_source).encode("utf-8"))
         if dest.endswith(".js"):
             # build_webui emits .js through its TypeScript target.
             dest = dest[:-3] + ".ts"
@@ -96,11 +124,11 @@ def new_file_patch(name, data):
                                       for line in data.split(b"\n")[:-1])
 
 
-def changes():
+def changes(credit_source=None):
     payload = b"".join(read_source("patches/" + name) for name in SPEC["patches"])
     paths = re.findall(rb"^diff --git a/(\S+) b/\1$", payload, re.M)
     names = [path.decode("ascii") for path in paths]
-    extra = overlay()
+    extra = overlay(credit_source)
     if len(names) != len(set(names)) or set(names).intersection(extra):
         raise ValueError("补丁和新增文件的路径有重叠。")
     payload += b"".join(new_file_patch(p, data) for p, data in extra.items())
@@ -147,7 +175,7 @@ def prepare(src, apply):
                    checked_path(src, "chrome/VERSION").read_text("utf-8").splitlines())
     if ".".join(version[k] for k in ("MAJOR", "MINOR", "BUILD", "PATCH")) != SPEC["tag"]:
         raise ValueError("chrome/VERSION 与选定的基线不一致。")
-    names, extra, payload = changes()
+    names, extra, payload = changes(chromium_credits(src))
     if state(src, names, extra) == "ready":
         print("当前工作树已包含这份完整的浏览器源码。")
         return

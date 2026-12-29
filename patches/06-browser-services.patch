@@ -1,0 +1,313 @@
+diff --git a/chrome/browser/download/BUILD.gn b/chrome/browser/download/BUILD.gn
+--- a/chrome/browser/download/BUILD.gn
++++ b/chrome/browser/download/BUILD.gn
+@@ -184,6 +184,7 @@
+ 
+   deps = [
+     ":status_text_builder_utils",
++    "//build:branding_buildflags",
+     "//chrome/browser:browser_process",
+     "//chrome/browser:primitives",
+     "//chrome/browser/actor",
+diff --git a/chrome/browser/download/download_target_determiner.cc b/chrome/browser/download/download_target_determiner.cc
+--- a/chrome/browser/download/download_target_determiner.cc
++++ b/chrome/browser/download/download_target_determiner.cc
+@@ -19,6 +19,7 @@
+ #include "base/task/single_thread_task_runner.h"
+ #include "base/task/thread_pool.h"
+ #include "base/time/time.h"
++#include "build/branding_buildflags.h"
+ #include "build/build_config.h"
+ #include "chrome/browser/download/chrome_download_manager_delegate.h"
+ #include "chrome/browser/download/download_confirmation_reason.h"
+@@ -100,8 +101,14 @@
+ 
+ namespace {
+ 
+-const base::FilePath::CharType kCrdownloadSuffix[] =
+-    FILE_PATH_LITERAL(".crdownload");
++#if BUILDFLAG(HUAZHU_BROWSER)
++constexpr base::FilePath::CharType kCrdownloadSuffix[] = FILE_PATH_LITERAL(".hzdownload");
++// Keep the filename budget used by DownloadPathReservationTracker.
++static_assert(sizeof(FILE_PATH_LITERAL(".hzdownload")) ==
++              sizeof(FILE_PATH_LITERAL(".crdownload")));
++#else
++constexpr base::FilePath::CharType kCrdownloadSuffix[] = FILE_PATH_LITERAL(".crdownload");
++#endif
+ 
+ // Condenses the results from HistoryService::GetVisibleVisitCountToHost() to a
+ // single bool. A host is considered visited before if prior visible visits were
+@@ -1147,7 +1154,7 @@
+     return COMPLETE;
+   }
+ 
+-  // Other safe downloads get a .crdownload suffix for their intermediate name.
++  // Regular downloads use an intermediate filename until the final rename.
+   if (danger_type_ == download::DOWNLOAD_DANGER_TYPE_NOT_DANGEROUS) {
+     intermediate_path_ = GetCrDownloadPath(local_path_);
+     return COMPLETE;
+@@ -1163,14 +1170,15 @@
+     // are confident it won't be triggered.
+     DCHECK_NE(download::DOWNLOAD_DANGER_TYPE_NOT_DANGEROUS,
+               download_->GetDangerType());
+-    DCHECK_EQ(kCrdownloadSuffix, download_->GetFullPath().Extension());
++    DCHECK(download_->GetFullPath().MatchesExtension(kCrdownloadSuffix) ||
++           download_->GetFullPath().MatchesExtension(
++               FILE_PATH_LITERAL(".crdownload")));
+     intermediate_path_ = download_->GetFullPath();
+     return COMPLETE;
+   }
+ 
+-  // Dangerous downloads receive a random intermediate name that looks like:
+-  // 'Unconfirmed <random>.crdownload'.
+-  static constexpr char kUnconfirmedFormatSuffix[] = " %d.crdownload";
++  // The random name must not disclose the final filename.
++  static constexpr char kUnconfirmedFormatSuffix[] = " %d";
+   // Range of the <random> uniquifier.
+   constexpr int kUnconfirmedUniquifierRange = 1000000;
+ 
+@@ -1180,7 +1188,8 @@
+           kUnconfirmedFormatSuffix,
+           base::RandIntInclusive(0, kUnconfirmedUniquifierRange));
+   intermediate_path_ =
+-      local_path_.DirName().Append(base::FilePath::FromUTF8Unsafe(file_name));
++      GetCrDownloadPath(local_path_.DirName().Append(
++          base::FilePath::FromUTF8Unsafe(file_name)));
+   return COMPLETE;
+ }
+ 
+diff --git a/chrome/browser/safe_browsing/download_protection/download_protection_delegate_desktop.cc b/chrome/browser/safe_browsing/download_protection/download_protection_delegate_desktop.cc
+--- a/chrome/browser/safe_browsing/download_protection/download_protection_delegate_desktop.cc
++++ b/chrome/browser/safe_browsing/download_protection/download_protection_delegate_desktop.cc
+@@ -5,6 +5,7 @@
+ #include "chrome/browser/safe_browsing/download_protection/download_protection_delegate_desktop.h"
+ 
+ #include "base/strings/escape.h"
++#include "build/branding_buildflags.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/safe_browsing/download_protection/check_client_download_request.h"
+ #include "chrome/browser/safe_browsing/download_protection/check_file_system_access_write_request.h"
+@@ -71,6 +72,14 @@
+   if (!IsSafeBrowsingEnabledForDownloadProfile(item)) {
+     return false;
+   }
++#if BUILDFLAG(HUAZHU_BROWSER)
++  // Enterprise file policies have their own required verdict path.
++  Profile* profile = Profile::FromBrowserContext(
++      content::DownloadItemUtils::GetBrowserContext(item));
++  if (!profile || !IsSafeBrowsingPolicyManaged(*profile->GetPrefs())) {
++    return false;
++  }
++#endif
+   return IsSupportedDownload(*item, item->GetTargetFilePath()) !=
+          MayCheckDownloadResult::kMayNotCheckDownload;
+ }
+diff --git a/chrome/app/chrome_main_delegate.cc b/chrome/app/chrome_main_delegate.cc
+--- a/chrome/app/chrome_main_delegate.cc
++++ b/chrome/app/chrome_main_delegate.cc
+@@ -93,6 +93,9 @@
+ #include "ui/base/resource/scoped_startup_resource_bundle.h"
+ #include "ui/base/ui_base_switches.h"
+ #include "ui/webui/buildflags.h"
++#if BUILDFLAG(HUAZHU_BROWSER)
++#include "url/gurl.h"
++#endif
+ 
+ #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || \
+     BUILDFLAG(IS_MAC)
+@@ -1192,6 +1195,38 @@
+ }
+ 
+ std::optional<int> ChromeMainDelegate::BasicStartupComplete() {
++#if BUILDFLAG(HUAZHU_BROWSER) && !defined(BUILDING_CHROME_RENDERER)
++  const auto& request = *base::CommandLine::ForCurrentProcess();
++  if (!request.HasSwitch(switches::kProcessType) &&
++      request.HasSwitch("huazhu-api")) {
++    const auto action = request.GetSwitchValueASCII("huazhu-api");
++    const auto args = request.GetArgs();
++    if (action == "v1.capabilities" && args.empty()) {
++      constexpr char capabilities[] =
++          R"({"protocol":"huazhu-browser","version":1,"actions":["open","capabilities"],"schemes":["https","http"]})"
++          "\n";
++      DWORD written = 0;
++      constexpr DWORD size = sizeof(capabilities) - 1;
++      return ::WriteFile(::GetStdHandle(STD_OUTPUT_HANDLE), capabilities,
++                         size, &written, nullptr) && written == size
++                 ? EXIT_SUCCESS
++                 : EXIT_FAILURE;
++    }
++    if (action != "v1.open" || args.size() != 1 ||
++        request.HasSwitch("huazhu-workbench")) {
++      return EXIT_FAILURE;
++    }
++    const auto& input = args.front();
++    const GURL url(base::WideToUTF8(input));
++    if (!url.is_valid() || !url.SchemeIsHTTPOrHTTPS() || !url.has_host() ||
++        url.has_username() || url.has_password() ||
++        input.find_first_of(L"\r\n\t\\\"") != std::wstring::npos ||
++        !(base::StartsWith(input, L"https://", base::CompareCase::INSENSITIVE_ASCII) ||
++          base::StartsWith(input, L"http://", base::CompareCase::INSENSITIVE_ASCII))) {
++      return EXIT_FAILURE;
++    }
++  }
++#endif
+   crash_reporter::InitializeCrashKeys();
+ 
+ #if BUILDFLAG(IS_CHROMEOS)
+diff --git a/chrome/app/BUILD.gn b/chrome/app/BUILD.gn
+--- a/chrome/app/BUILD.gn
++++ b/chrome/app/BUILD.gn
+@@ -187,6 +187,7 @@
+     "//printing/buildflags",
+     "//services/tracing/public/cpp",
+     "//ui/base",
++    "//url",
+     "//v8:v8_headers",
+   ]
+   public_deps = [ "//ui/lottie" ]
+diff --git a/chrome/browser/chrome_content_browser_client_navigation_throttles.cc b/chrome/browser/chrome_content_browser_client_navigation_throttles.cc
+--- a/chrome/browser/chrome_content_browser_client_navigation_throttles.cc
++++ b/chrome/browser/chrome_content_browser_client_navigation_throttles.cc
+@@ -6,6 +6,8 @@
+ 
+ #include "base/command_line.h"
+ #include "base/feature_list.h"
++#include "build/branding_buildflags.h"
++#include "content/public/browser/navigation_throttle.h"
+ #include "build/build_config.h"
+ #include "build/buildflag.h"
+ #include "chrome/browser/actor/actor_navigation_throttle.h"
+@@ -230,6 +232,45 @@
+       is_ssl_error_override_allowed_for_origin);
+ }
+ 
++#if BUILDFLAG(HUAZHU_BROWSER)
++class HuazhuPageThrottle final : public content::NavigationThrottle {
++ public:
++  explicit HuazhuPageThrottle(content::NavigationThrottleRegistry& registry)
++      : content::NavigationThrottle(registry) {}
++
++  static void MaybeAdd(content::NavigationThrottleRegistry& registry) {
++    auto& handle = registry.GetNavigationHandle();
++    if (handle.IsInPrimaryMainFrame() &&
++        tabs::TabInterface::MaybeGetFromContents(handle.GetWebContents())) {
++      registry.AddThrottle(std::make_unique<HuazhuPageThrottle>(registry));
++    }
++  }
++
++  ThrottleCheckResult WillStartRequest() override { return Check(); }
++  ThrottleCheckResult WillRedirectRequest() override { return Check(); }
++  ThrottleCheckResult WillCommitWithoutUrlLoader() override { return Check(); }
++  const char* GetNameForLogging() override { return "HuazhuPageThrottle"; }
++
++ private:
++  ThrottleCheckResult Check() {
++    const auto& url = navigation_handle()->GetURL();
++    if (url.SchemeIs("chrome-untrusted") || url.SchemeIs("chrome-search")) {
++      return CANCEL;
++    }
++    if (!url.SchemeIs("chrome")) {
++      return PROCEED;
++    }
++    const auto host = url.host();
++    return host == "newtab" || host == "new-tab-page-third-party" ||
++                   host == "new-tab-page" || host == "history" ||
++                   host == "downloads" || host == "settings" ||
++                   host == "extensions" || host == "bookmarks"
++               ? PROCEED
++               : CANCEL;
++  }
++};
++#endif
++
+ // Returns whether `web_contents` is within a web app.
+ // TODO(crbug.com/505461569): Support Android.
+ bool IsInWebApp(content::WebContents* web_contents) {
+@@ -311,6 +352,9 @@
+ #endif  // BUILDFLAG(IS_ANDROID)
+   }
+ 
++#if BUILDFLAG(HUAZHU_BROWSER)
++  HuazhuPageThrottle::MaybeAdd(registry);
++#endif
+   DSEPrewarmNavigationThrottle::MaybeCreateAndAdd(registry);
+   if (!features::IsDsePreload2Enabled()) {
+     SearchPrefetchNavigationThrottle::MaybeCreateAndAdd(registry);
+@@ -640,6 +684,9 @@
+ 
+ void CreateAndAddChromeThrottlesForCommitWithoutUrlLoader(
+     content::NavigationThrottleRegistry& registry) {
++#if BUILDFLAG(HUAZHU_BROWSER)
++  HuazhuPageThrottle::MaybeAdd(registry);
++#endif
+   if (contextual_tasks::GuestOpenerUserData::IsGuestOpener(
+           registry.GetNavigationHandle().GetWebContents())) {
+     contextual_tasks::ContextualTasksNavigationThrottle::MaybeCreateAndAdd(
+diff --git a/chrome/browser/ui/webui/downloads/downloads_list_tracker.cc b/chrome/browser/ui/webui/downloads/downloads_list_tracker.cc
+--- a/chrome/browser/ui/webui/downloads/downloads_list_tracker.cc
++++ b/chrome/browser/ui/webui/downloads/downloads_list_tracker.cc
+@@ -392,6 +392,7 @@
+   file_value->display_initiator_origin =
+       GetFormattedInitiatorOrigin(download_item);
+   file_value->total = download_item->GetTotalBytes();
++  file_value->received_bytes = download_item->GetReceivedBytes();
+   file_value->file_externally_removed =
+       download_item->GetFileExternallyRemoved();
+   file_value->resume = download_item->CanResume();
+diff --git a/chrome/browser/ui/webui/downloads/downloads.mojom b/chrome/browser/ui/webui/downloads/downloads.mojom
+--- a/chrome/browser/ui/webui/downloads/downloads.mojom
++++ b/chrome/browser/ui/webui/downloads/downloads.mojom
+@@ -113,6 +113,7 @@
+   // Whether the download had a Safe Browsing verdict. This is used to determine
+   // whether to call a file type warning "suspicious" or "unverified".
+   bool has_safe_browsing_verdict;
++  int64 received_bytes;
+ };
+ 
+ // The parameter "id" is the id of the current download
+diff --git a/chrome/browser/ui/webui/downloads/downloads_dom_handler.cc b/chrome/browser/ui/webui/downloads/downloads_dom_handler.cc
+--- a/chrome/browser/ui/webui/downloads/downloads_dom_handler.cc
++++ b/chrome/browser/ui/webui/downloads/downloads_dom_handler.cc
+@@ -141,11 +141,13 @@
+   if (!browser) {
+     return;
+   }
+-  BrowserWindow::FromBrowser(browser)
+-      ->GetDownloadBubbleUIController()
+-      ->GetDownloadDisplayController()
+-      ->OpenSecuritySubpage(
+-          OfflineItemUtils::GetContentIdForDownload(download));
++  auto* window = BrowserWindow::FromBrowser(browser);
++  auto* bubble = window ? window->GetDownloadBubbleUIController() : nullptr;
++  auto* display = bubble ? bubble->GetDownloadDisplayController() : nullptr;
++  if (display) {
++    display->OpenSecuritySubpage(
++        OfflineItemUtils::GetContentIdForDownload(download));
++  }
+ #endif
+ }
+ 
+@@ -404,6 +406,11 @@
+ }
+ 
+ void DownloadsDOMHandler::DiscardDangerous(const std::string& id) {
++#if BUILDFLAG(HUAZHU_BROWSER)
++  if (!GetWebUIWebContents()->HasRecentInteraction()) {
++    return;
++  }
++#endif
+   CountDownloadsDOMEvents(DOWNLOADS_DOM_EVENT_DISCARD_DANGEROUS);
+   download::DownloadItem* download = GetDownloadByStringId(id);
+   if (download && !download->IsDone() && download->IsDangerous()) {
+@@ -633,6 +640,11 @@
+ }
+ 
+ void DownloadsDOMHandler::DeepScan(const std::string& id) {
++#if BUILDFLAG(HUAZHU_BROWSER)
++  if (!GetWebUIWebContents()->HasRecentInteraction()) {
++    return;
++  }
++#endif
+   CountDownloadsDOMEvents(DOWNLOADS_DOM_EVENT_DEEP_SCAN);
+   download::DownloadItem* download = GetDownloadByStringId(id);
+   if (!download) {

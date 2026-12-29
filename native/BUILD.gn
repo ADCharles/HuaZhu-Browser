@@ -18,9 +18,13 @@ source_set("browser_page_view") {
 source_set("browser_window_widget") {
   public = [ "browser_window_widget.h" ]
   sources = [
+    "browser_address.h",
     "browser_toolbar.cc",
     "browser_toolbar.h",
+    "download_activity.cc",
+    "download_activity.h",
     "browser_window_widget.cc",
+    "confirmation_style.h",
   ]
   public_deps = [
     "//base",
@@ -40,6 +44,9 @@ source_set("browser_window_widget") {
     "//chrome/browser/ui/extensions",
     "//chrome/browser/ui/toolbar",
     "//chrome/common:constants",
+    "//components/download/content/public",
+    "//components/download/public/common:public",
+    "//content/public/common",
     "//components/omnibox/browser",
     "//components/tabs:public",
     "//ui/color",
@@ -72,7 +79,7 @@ source_set("browser_window_widget") {
     "//chrome/browser/ui/views:intent_picker_bubble_view",
     "//chrome/browser/ui/views/accessibility",
     "//chrome/browser/ui/views/bookmarks",
-    "//chrome/browser/ui/views/download",
+    "//components/constrained_window",
     "//chrome/browser/ui/views:status_bubble",
     "//chrome/browser/ui/views/exclusive_access",
     "//chrome/browser/ui/views/extensions:extensions_container_views",

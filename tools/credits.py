@@ -1,4 +1,4 @@
-"""Render a standalone, searchable copy of Chromium's generated credits."""
+"""Render local license disclosures for settings and standalone HTML."""
 
 import argparse
 from html import escape
@@ -7,10 +7,11 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
+CHROMIUM_SOURCE = "https://source.chromium.org/chromium"
 NOTICES = (
-    ("Chromium", "https://source.chromium.org/chromium", "Chromium.txt"),
-    ("Lucide 0.468.0", "https://lucide.dev/", "Lucide.txt"),
-    ("Feather 4.29.2", "https://feathericons.com/", "Feather.txt"),
+    ("Chromium", CHROMIUM_SOURCE, "Chromium.txt", "BSD 3-Clause"),
+    ("Lucide 0.468.0", "https://lucide.dev/", "Lucide.txt", "ISC"),
+    ("Feather 4.29.2", "https://feathericons.com/", "Feather.txt", "MIT"),
 )
 
 
@@ -22,10 +23,13 @@ class Credits(HTMLParser):
         self.items = []
         self.depth = 0
         self.field = None
+        self.document_open = False
 
     def handle_starttag(self, tag, attrs):
+        if tag == "html":
+            self.document_open = True
         props = dict(attrs)
-        classes = props.get("class", "").split()
+        classes = (props.get("class") or "").split()
         if tag == "div" and "product" in classes:
             if self.depth:
                 raise ValueError("组件条目的嵌套格式异常。")
@@ -37,7 +41,7 @@ class Credits(HTMLParser):
             elif tag == "span" and "title" in classes:
                 self.field = "name"
             elif tag == "a":
-                self.row["url"] = props.get("href", "")
+                self.row["url"] = props.get("href") or ""
             elif tag == "pre":
                 self.field = "license"
 
@@ -46,11 +50,15 @@ class Credits(HTMLParser):
             self.row[self.field] += text
 
     def handle_endtag(self, tag):
+        if tag == "html":
+            self.document_open = False
         if not self.depth:
             return
-        if tag in ("pre", "span"):
+        if (tag, self.field) in (("pre", "license"), ("span", "name")):
             self.field = None
         if tag == "div":
+            if self.field:
+                raise ValueError("组件标题或许可正文未闭合。")
             self.depth -= 1
             if not self.depth:
                 if not self.row["name"].strip() or not self.row["license"].strip():
@@ -58,44 +66,61 @@ class Credits(HTMLParser):
                 self.items.append(self.row)
 
 
-def article(name, url, license):
+def text(value):
+    # WebUI expands $i18n{...} expressions before the HTML parser runs.
+    return escape(value).replace("$", "&#36;")
+
+
+def article(name, url, license, kind=""):
     link = ""
     try:
         parsed = urlsplit(url)
         if (parsed.scheme in ("http", "https") and parsed.hostname
-                and not parsed.username and not parsed.password):
-            link = (f'<a href="{escape(url)}" target="_blank" '
-                    'rel="noopener noreferrer">项目主页</a>')
+                and parsed.username is None and parsed.password is None
+                and "\\" not in url and not any(c.isspace() or ord(c) < 32 for c in url)):
+            label = "查看源码" if url == CHROMIUM_SOURCE else "项目主页"
+            link = (f'<a href="{text(url)}" target="_blank" '
+                    f'rel="noopener noreferrer">{label}</a>')
     except ValueError:
         pass
-    return (f"<article><strong>{escape(name)}</strong>{link}"
-            "<details><summary>查看许可证</summary>"
-            f"<pre>{escape(license)}</pre></details></article>")
+    badge = f"<span>{text(kind)}</span>" if kind else ""
+    return (f'<details class="license-entry"><summary><strong>{text(name)}</strong>'
+            f"{badge}</summary>{link}<pre>{text(license)}</pre></details>")
+
+
+def disclosures(source=None, *, expanded=False):
+    """The checkout-independent overlay includes the three bundled licenses."""
+    entries = []
+    for name, url, filename, kind in NOTICES:
+        data = (ROOT / "licenses" / filename).read_text(encoding="utf-8")
+        if not data.strip():
+            raise ValueError(f"许可正文为空 {filename}")
+        entries.append(article(name, url, data, kind))
+    if source is not None:
+        parser = Credits()
+        parser.feed(source)
+        parser.close()
+        if parser.document_open or parser.depth or not parser.items or "\0" in source:
+            raise ValueError("未读到完整组件清单，请检查生成的许可文件。")
+        state = " open" if expanded else ""
+        entries.append(f'<details class="license-group"{state}>'
+                       f'<summary>第三方组件声明（{len(parser.items)} 项）</summary>')
+        entries.extend(article(**row) for row in parser.items)
+        entries.append("</details>")
+    return "\n".join(entries)
 
 
 def render(source):
-    parser = Credits()
-    parser.feed(source)
-    parser.close()
-    if parser.depth or not parser.items:
-        raise ValueError("未读到完整组件清单，请检查 generate_about_credits 构建选项。")
     css = (ROOT / "webui/shared/library.css").read_text(encoding="utf-8")
-    result = [
+    return "\n".join([
         '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">',
-        '<meta name="viewport" content="width=device-width">',
+        '<meta name="viewport" content="width=device-width, initial-scale=1">',
         '<title>华助浏览器 · 开源软件声明</title>',
-        f'<style>{css}\nbody {{overflow: auto; height: auto}}</style></head>',
+        f'<style>{css}</style></head>',
         '<body><main class="legal-page"><h1>开源软件声明</h1>',
-        '<p>感谢参与华助浏览器和上游项目的开发者。'
-        '<a href="https://source.chromium.org/chromium">查看 Chromium 源码</a></p>',
-    ]
-    for name, url, filename in NOTICES:
-        data = (ROOT / "licenses" / filename).read_text(encoding="utf-8")
-        result.append(article(name, url, data))
-    result.append("<h2>Chromium 组件</h2>")
-    result.extend(article(**row) for row in parser.items)
-    result.append("</main></body></html>\n")
-    return "\n".join(result)
+        disclosures(source, expanded=True),
+        "</main></body></html>\n",
+    ])
 
 
 def main():

@@ -1,13 +1,14 @@
 {
   "tag": "158.0.8127.108",
   "commit": "5ff9b21a37fbc784561076fb23670ae4694bb605",
-  "source_sha256": "0f3bffb194e16ab8e24888335a00757e95b63ce79f112323823e4bdb795b1cb9",
-  "patched_sha256": "35b64df11cbc419b704b7f1dd92adee57b54d07615e61feae025d92fafbf85bc",
+  "source_sha256": "8f9f899fc2afbf7d9b97b7d3efa9272169c773be035f4f1903deae35396f0fc5",
+  "patched_sha256": "c36caf19ebcf34c69ba5641eb88fab14feb45ccebf020d39b9e6eddfd3d315c2",
   "patches": [
     "01-product.patch",
     "02-webui.patch",
     "03-views.patch",
     "04-window.patch",
-    "05-integration.patch"
+    "05-integration.patch",
+    "06-browser-services.patch"
   ]
 }

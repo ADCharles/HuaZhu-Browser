@@ -81,7 +81,7 @@ gn desc out/Huazhu //chrome:chrome_dll deps --all |
 autoninja -C out/Huazhu chrome
 ```
 
-`gn desc` 应列出华助的窗口工厂。编译目标沿用 Chromium 的 `chrome`，输出程序为 `out\Huazhu\HuazhuBrowser.exe`。运行时保留同目录的 DLL、资源包和语言文件。华助版本见 [VERSION](VERSION) 和“设置 → 关于华助浏览器”，内核版本可在 `chrome://version/` 中查看。
+`gn desc` 应列出华助的窗口工厂。编译目标沿用 Chromium 的 `chrome`，输出程序为 `out\Huazhu\HuazhuBrowser.exe`。运行时保留同目录的 DLL、资源包和语言文件。华助版本见 [VERSION](VERSION) 和“设置 → 关于华助浏览器”。
 
 ### 运行示例
 
@@ -94,7 +94,7 @@ $demo = Join-Path $src 'out\Huazhu\DemoProfile'
 & $exe "--user-data-dir=$demo" --new-window 'https://example.com/'
 ```
 
-可以用 `Ctrl+L` 聚焦地址栏，`Ctrl+T` 新建标签，`Ctrl+W` 关闭当前标签。用地址栏打开 `chrome://history/`、`chrome://downloads/`、`chrome://extensions/` 和 `chrome://settings/`，即可检查各内置页面。调试网页时可从菜单打开开发者工具。
+可以用 `Ctrl+L` 聚焦地址栏，`Ctrl+T` 新建标签，`Ctrl+W` 关闭当前标签。用地址栏打开 `huazhu://history/`、`huazhu://downloads/`、`huazhu://extensions/` 和 `huazhu://settings/`，即可检查各内置页面。调试网页时可从菜单打开开发者工具。
 
 ## 运行测试
 
@@ -102,8 +102,10 @@ $demo = Join-Path $src 'out\Huazhu\DemoProfile'
 
 ```powershell
 python.exe -B -m unittest discover -s tests -v
-node.exe --test tests/webui.test.mjs
+node.exe --test tests/webui.test.mjs tests/downloads.test.mjs
 ```
+
+设置 `HUAZHU_BROWSER_BINARY` 为本地 `HuazhuBrowser.exe` 的完整路径后，Python 测试还会检查[应用接入指令](INTEGRATION.md)的返回值和参数校验。
 
 如果希望独立核对公开基线，可以运行以下联网检查。它从 Chromium Gitiles 获取标签和涉及的源文件，读取失败时尝试同一提交的 [Chromium 镜像](https://github.com/chromium/chromium)。检查在内存中逐段比对位置和上下文，校验修改前后的摘要及新增文件内容。完整编译、链接和窗口交互可按前面的构建与运行示例进一步验证。
 
@@ -113,7 +115,7 @@ python.exe -B tests/verify_upstream.py
 
 ## 来源和许可
 
-华助项目代码的许可见 [LICENSE](LICENSE)。Chromium 代码片段、上游派生文件和图标各自的来源、版权及许可全文见[第三方声明](THIRD_PARTY_NOTICES.md)。构建后可以在 `chrome://credits/` 阅读 Chromium 的组件许可。从 `src` 目录运行以下命令，还可以将本次构建的组件声明和仓库随附的第三方许可整理成一份可离线阅读的 HTML 文件。
+华助项目代码的许可见 [LICENSE](LICENSE)。Chromium 代码片段、上游派生文件和图标各自的来源、版权及许可全文见[第三方声明](THIRD_PARTY_NOTICES.md)。构建后，可在“设置 → 关于华助浏览器”查看开源许可。从 `src` 目录运行以下命令，还可以将本次构建的组件声明和仓库随附的第三方许可整理成一份可离线阅读的 HTML 文件。
 
 ```powershell
 python.exe -B "$browser\tools\credits.py" .\out\Huazhu\gen\components\resources\about_credits.html .\out\Huazhu\credits.html
