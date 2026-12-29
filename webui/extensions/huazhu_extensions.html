@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' chrome://resources; style-src 'self'; img-src 'self' data:; object-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>扩展程序</title>
+  <link rel="stylesheet" href="/library.css">
+  <link rel="stylesheet" href="extensions.css">
+</head>
+<body class="extensions-page">
+  <header class="page-header">
+      <h1>扩展程序</h1>
+      <label class="search"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" id="search" aria-label="搜索扩展程序" placeholder="搜索扩展"></label>
+      <label class="developer">开发者模式 <input id="developer" type="checkbox" role="switch"></label>
+  </header>
+  <main>
+    <nav class="extension-actions" aria-label="扩展程序操作">
+      <button id="load" hidden><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17V6a1 1 0 0 1 1-1h5l2 2h8a1 1 0 0 1 1 1v2M3 18l3-7h16l-3 8H3z"/></svg>加载已解压的扩展程序</button>
+      <button id="pack" hidden><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></svg>打包扩展程序</button>
+    </nav>
+    <p id="notice" role="status" hidden></p>
+    <div class="list-heading">
+      <h2 id="installed-title">已安装</h2>
+    </div>
+    <section aria-labelledby="installed-title" id="items"></section>
+    <p class="empty" hidden>没有匹配的扩展程序</p>
+  </main>
+  <template id="card">
+    <article class="extension-card">
+      <div class="extension-summary">
+        <img class="extension-icon" width="36" height="36" alt="">
+        <div class="extension-text">
+          <div class="extension-title"><h2></h2><span class="version"></span></div>
+          <p class="extension-description"></p>
+          <p class="extension-id" hidden></p>
+        </div>
+      </div>
+      <div class="extension-footer">
+        <button class="details-button">管理</button>
+        <button class="remove" aria-label="移除" title="移除"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/></svg></button>
+        <button type="button" class="reload" hidden>重新加载</button>
+        <input class="enabled" type="checkbox" role="switch">
+      </div>
+    </article>
+  </template>
+  <section id="details" hidden aria-labelledby="extension-name">
+    <button class="back" type="button"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg>扩展程序</button>
+    <div class="identity"><img width="48" height="48" alt=""><div><h2 id="extension-name"></h2>
+    <p class="details-version"></p></div></div>
+    <p class="description"></p>
+    <p class="source"></p>
+    <div class="access-controls"></div>
+    <div class="detail-actions">
+      <button type="button" class="options" hidden>扩展程序选项</button>
+      <button type="button" class="uninstall">移除扩展程序</button>
+    </div>
+  </section>
+  <dialog id="pack-dialog">
+    <h2>打包扩展程序</h2>
+    <form method="dialog">
+      <label class="dialog-field" for="pack-directory">扩展程序根目录</label>
+      <div class="path-field">
+        <input id="pack-directory" type="text" required>
+        <button id="choose-directory" type="button">浏览</button>
+      </div>
+      <label class="dialog-field" for="pack-key">私钥文件（可选）</label>
+      <div class="path-field">
+        <input id="pack-key" type="text">
+        <button id="choose-key" type="button">浏览</button>
+      </div>
+      <p id="pack-status" role="status" hidden></p>
+      <div class="dialog-actions">
+        <button value="cancel" formnovalidate>取消</button>
+        <button value="pack" class="primary">打包</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="/huazhu_extensions_bridge.js"></script>
+</body>
+</html>

@@ -1,0 +1,1498 @@
+diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
+--- a/chrome/browser/BUILD.gn
++++ b/chrome/browser/BUILD.gn
+@@ -595,7 +595,6 @@
+       "//chrome/browser/ui/webui/user_education_internals",
+       "//chrome/browser/ui/webui/web_app_internals",
+       "//chrome/browser/ui/webui/web_app_internals:mojo_bindings",
+-      "//chrome/browser/ui/webui/webui_gallery",
+       "//chrome/browser/ui/webui/webui_toolbar",
+       "//chrome/browser/ui/webui_browser",
+       "//chrome/browser/ui/webui_browser:headers",
+@@ -640,13 +639,14 @@
+       "//ui/webui/resources/js/batch_upload_promo:mojo_bindings",
+       "//ui/webui/resources/js/browser_command:mojo_bindings",
+     ]
++    if (!is_huazhu_browser) {
++      deps += [ "//chrome/browser/ui/webui/webui_gallery" ]
++    }
+     if (is_win || is_mac || is_linux) {
+       deps += [
+         "//chrome/browser/ui/webui/app_home",
+         "//chrome/browser/ui/webui/app_home:mojo_bindings",
+         "//chrome/browser/ui/webui/app_settings",
+-        "//chrome/browser/ui/webui/intro",
+-        "//chrome/browser/ui/webui/intro:mojo_bindings",
+         "//chrome/browser/ui/webui/on_device_translation_internals",
+         "//chrome/browser/ui/webui/signin",
+         "//chrome/browser/ui/webui/signin:profile",
+@@ -655,8 +655,14 @@
+         "//chrome/browser/ui/webui/updater:mojo_bindings",
+         "//chrome/browser/ui/webui/whats_new",
+       ]
++      if (!is_huazhu_browser) {
++        deps += [
++          "//chrome/browser/ui/webui/intro",
++          "//chrome/browser/ui/webui/intro:mojo_bindings",
++        ]
++      }
+     }
+-    if (is_win) {
++    if (is_win && !is_huazhu_browser) {
+       deps +=
+           [ "//chrome/browser/ui/webui/default_browser:visual_guided_setter" ]
+     }
+@@ -667,16 +673,18 @@
+       ]
+     }
+     if (!is_chromeos) {
+-      deps += [
+-        "//chrome/browser/default_browser",
+-        "//chrome/browser/ui/webui/default_browser:default_browser_modal",
+-        "//chrome/browser/ui/webui/default_browser:modal_mojo_bindings",
+-      ]
++      deps += [ "//chrome/browser/default_browser" ]
++      if (!is_huazhu_browser) {
++        deps += [
++          "//chrome/browser/ui/webui/default_browser:default_browser_modal",
++          "//chrome/browser/ui/webui/default_browser:modal_mojo_bindings",
++        ]
++      }
+     }
+     if (!is_official_build) {
+       deps += [ "//chrome/browser/ui/webui/new_tab_page/foo:mojo_bindings" ]
+     }
+-    if (enable_dice_support) {
++    if (enable_dice_support && !is_huazhu_browser) {
+       deps += [ "//chrome/browser/ui/webui/feature_showcase" ]
+     }
+   }
+@@ -1252,7 +1260,6 @@
+     "//chrome/browser/ui/webui/actor_internals",
+     "//chrome/browser/ui/webui/bluetooth_internals",
+     "//chrome/browser/ui/webui/bluetooth_internals:mojo_bindings",
+-    "//chrome/browser/ui/webui/chrome_urls",
+     "//chrome/browser/ui/webui/connectors_internals",
+     "//chrome/browser/ui/webui/content_settings",
+     "//chrome/browser/ui/webui/context_hub",
+@@ -1419,8 +1426,6 @@
+     "//components/subresource_filter/content/mojom",
+     "//components/subresource_filter/core/browser",
+     "//components/supervised_user/core/browser:device_parental_controls",
+-    "//components/surface_embed/browser",
+-    "//components/surface_embed/common",
+     "//components/sync_preferences:features",
+     "//components/themes/cross_device:features",
+     "//components/tracing:background_tracing_utils",
+@@ -1454,6 +1459,14 @@
+     "//ui/webui/resources/cr_components/color_change_listener:mojom",
+     "//ui/webui/tracked_element",
+   ]
++
++  if (!is_huazhu_browser) {
++    deps += [
++      "//chrome/browser/ui/webui/chrome_urls",
++      "//components/surface_embed/browser",
++      "//components/surface_embed/common",
++    ]
++  }
+ 
+   if (enable_webui_ntp) {
+     deps += [
+@@ -1667,8 +1680,10 @@
+   }
+ 
+   if (enable_dice_support) {
+-    deps += [
+-      "//chrome/browser/ui/webui/feature_showcase",
++    if (!is_huazhu_browser) {
++      deps += [ "//chrome/browser/ui/webui/feature_showcase" ]
++    }
++    deps += [
+       "//chrome/browser/ui/webui/signin/signout_confirmation",
+       "//chrome/browser/ui/webui/signin/signout_confirmation:mojo_bindings",
+     ]
+@@ -2260,8 +2275,11 @@
+     "//components/payments/core:error_strings",
+     "//components/wallet/core/common:features",
+     "//components/webapps/browser",
+-    "//components/webui/chrome_urls/mojom:mojo_bindings",
+   ]
++
++  if (!is_huazhu_browser) {
++    public_deps += [ "//components/webui/chrome_urls/mojom:mojo_bindings" ]
++  }
+ 
+   # :core must appear after //chrome/common in public_deps so that on Windows,
+   # //chrome/common/win:delay_load_hooks is linked before
+@@ -2966,14 +2984,18 @@
+       "//chrome/browser/ui/webui/tab_search:mojo_bindings",
+       "//chrome/browser/ui/webui/web_app_internals:mojo_bindings",
+       "//chrome/browser/ui/webui/webnn_internals:mojo_bindings",
+-      "//chrome/browser/ui/webui/whats_new:mojo_bindings",
+-      "//chrome/browser/ui/webui_browser:browser_mojo_bindings",
+       "//chrome/browser/webauthn/proto",
+       "//components/browser_apis/tab_drag:mojom",
+       "//components/browser_apis/tab_strip:mojom",
+       "//components/record_replay/core/common:mojom",
+       "//ui/webui/resources/cr_components/help_bubble:mojo_bindings",
+     ]
++    if (!is_huazhu_browser) {
++      public_deps += [
++        "//chrome/browser/ui/webui/whats_new:mojo_bindings",
++        "//chrome/browser/ui/webui_browser:browser_mojo_bindings",
++      ]
++    }
+     if (!is_official_build) {
+       public_deps +=
+           [ "//chrome/browser/ui/webui/new_tab_page/foo:mojo_bindings" ]
+@@ -3281,7 +3303,6 @@
+       "//chrome/browser/ui/webui/util:impl",
+       "//chrome/browser/ui/webui/web_app_internals",
+       "//chrome/browser/ui/webui/webnn_internals",
+-      "//chrome/browser/ui/webui/webui_gallery",
+       "//chrome/browser/ui/webui/webui_toolbar",
+       "//chrome/browser/ui/webui/webui_toolbar:impl",
+       "//chrome/browser/ui/webui/webui_toolbar/adapters:impl",
+@@ -3329,6 +3350,9 @@
+       "//ui/views",
+       "//ui/web_dialogs",
+     ]
++    if (!is_huazhu_browser) {
++      deps += [ "//chrome/browser/ui/webui/webui_gallery" ]
++    }
+     if (safe_browsing_mode != 0) {
+       deps += [ "//chrome/browser/safe_browsing/suspicious_site_warnings" ]
+     }
+@@ -3393,9 +3417,6 @@
+       "//chrome/browser/ui/webui/app_home:impl",
+       "//chrome/browser/ui/webui/app_settings",
+       "//chrome/browser/ui/webui/browser_switch",
+-      "//chrome/browser/ui/webui/default_browser:default_browser_modal",
+-      "//chrome/browser/ui/webui/default_browser:modal_mojo_bindings",
+-      "//chrome/browser/ui/webui/intro",
+       "//chrome/browser/ui/webui/on_device_translation_internals",
+       "//chrome/browser/ui/webui/signin:profile_impl",
+       "//chrome/browser/ui/webui/updater",
+@@ -3404,6 +3425,16 @@
+       "//chrome/browser/updates:update_metrics",
+       "//ui/views/window/vector_icons",
+     ]
++
++    if (!is_huazhu_browser) {
++      deps += [
++        "//chrome/browser/ui/webui/default_browser:default_browser_modal",
++        "//chrome/browser/ui/webui/default_browser:modal_mojo_bindings",
++      ]
++    }
++    if (!is_huazhu_browser) {
++      deps += [ "//chrome/browser/ui/webui/intro" ]
++    }
+   }
+   if (is_chromeos) {
+     assert(enable_extensions)
+@@ -3856,7 +3887,6 @@
+       "//chrome/browser/ui/views/frame:windows_caption_button_impl",
+       "//chrome/browser/ui/views/frame:windows_taskbar_icon_updater",
+       "//chrome/browser/ui/views/frame:windows_taskbar_icon_updater_impl",
+-      "//chrome/browser/ui/webui/default_browser:visual_guided_setter",
+       "//chrome/browser/win",
+       "//chrome/browser/win:impl",
+       "//chrome/browser/win:jumplist",
+@@ -3864,6 +3894,10 @@
+       "//services/webnn/public/cpp:buildflags",
+       "//third_party/wtl",
+     ]
++
++    if (!is_huazhu_browser) {
++      deps += [ "//chrome/browser/ui/webui/default_browser:visual_guided_setter" ]
++    }
+   }
+   if (is_linux || is_mac || is_chromeos) {
+     deps += [
+@@ -3974,6 +4008,15 @@
+     deps += [ "//chrome/browser/captive_portal" ]
+   }
+   if (enable_dice_support) {
++    if (!is_huazhu_browser) {
++      deps += [
++        "//chrome/browser/ui/views/profiles:first_run_flow_controller",
++        "//chrome/browser/ui/views/profiles:first_run_flow_controller_impl",
++        "//chrome/browser/ui/views/profiles/feature_showcase",
++        "//chrome/browser/ui/webui/feature_showcase",
++        "//chrome/browser/ui/webui/feature_showcase:mojo_bindings",
++      ]
++    }
+     public_deps += [
+       "//chrome/browser/profiles/batch_upload",
+       "//chrome/browser/profiles/batch_upload:impl",
+@@ -3983,8 +4026,6 @@
+       "//chrome/browser/ui/views/profiles:cross_device_signin_qr_bubble_views",
+       "//chrome/browser/ui/views/profiles:dice_web_signin_interception_bubble_view",
+       "//chrome/browser/ui/views/profiles:dice_web_signin_interception_bubble_view_impl",
+-      "//chrome/browser/ui/views/profiles:first_run_flow_controller",
+-      "//chrome/browser/ui/views/profiles:first_run_flow_controller_impl",
+       "//chrome/browser/ui/views/profiles:profile_management_flow_controller",
+       "//chrome/browser/ui/views/profiles:profile_management_flow_controller_impl",
+       "//chrome/browser/ui/views/profiles:profile_management_step_controller",
+@@ -4000,11 +4041,8 @@
+       "//chrome/browser/ui/views/profiles:profile_picker_sign_in_provider_impl",
+       "//chrome/browser/ui/views/profiles:profile_picker_toolbar",
+       "//chrome/browser/ui/views/profiles:profile_picker_utils",
+-      "//chrome/browser/ui/views/profiles/feature_showcase",
+       "//chrome/browser/ui/views/search_ai_mode",
+       "//chrome/browser/ui/views/search_ai_mode:impl",
+-      "//chrome/browser/ui/webui/feature_showcase",
+-      "//chrome/browser/ui/webui/feature_showcase:mojo_bindings",
+       "//chrome/browser/ui/webui/signin:batch_upload",
+       "//chrome/browser/ui/webui/signin/batch_upload:mojo_bindings",
+       "//chrome/browser/ui/webui/signin/signout_confirmation",
+@@ -4229,6 +4267,12 @@
+     ]
+   }
+   if (toolkit_views) {
++    if (is_huazhu_browser) {
++      deps += [ "//chrome/browser/ui/huazhu:browser_window_factory" ]
++    } else {
++      deps += [ "//chrome/browser/ui/views/frame:browser_window_factory_views" ]
++    }
++
+     deps += [
+       ":resources",
+       "//chrome/browser/collaboration",
+@@ -4311,7 +4355,6 @@
+       "//chrome/browser/ui/views/apps/app_info_dialog:impl",
+       "//chrome/browser/ui/views/autofill:address_editor_view",
+       "//chrome/browser/ui/views/autofill:at_memory_promo_bubble_view",
+-      "//chrome/browser/ui/views/autofill:at_memory_promo_bubble_view_impl",
+       "//chrome/browser/ui/views/autofill:autofill_bubble_handler_impl",
+       "//chrome/browser/ui/views/autofill:autofill_bubble_utils",
+       "//chrome/browser/ui/views/autofill:autofill_field_promo_view_impl",
+@@ -4418,7 +4461,6 @@
+       "//chrome/browser/ui/views/frame:browser_native_widget_factory",
+       "//chrome/browser/ui/views/frame:browser_root_view",
+       "//chrome/browser/ui/views/frame:browser_root_view_impl",
+-      "//chrome/browser/ui/views/frame:browser_view",
+       "//chrome/browser/ui/views/frame:browser_view_app_layout_impl",
+       "//chrome/browser/ui/views/frame:browser_view_layout",
+       "//chrome/browser/ui/views/frame:browser_view_layout_core_impl",
+@@ -4429,7 +4471,7 @@
+       "//chrome/browser/ui/views/frame:browser_view_tabbed_layout_impl",
+       "//chrome/browser/ui/views/frame:browser_widget",
+       "//chrome/browser/ui/views/frame:browser_widget_impl",
+-      "//chrome/browser/ui/views/frame:browser_window_factory",
++      "//chrome/browser/ui/views/frame:browser_window_lookup",
+       "//chrome/browser/ui/views/frame:caption_button_placeholder_container",
+       "//chrome/browser/ui/views/frame:contents_border_controller",
+       "//chrome/browser/ui/views/frame:contents_border_controller_impl",
+@@ -4598,17 +4640,11 @@
+       "//chrome/browser/ui/views/web_apps/frame_toolbar:web_app_content_settings_container",
+       "//chrome/browser/ui/views/web_apps/frame_toolbar:web_app_frame_toolbar_utils",
+       "//chrome/browser/ui/views/web_apps/frame_toolbar:web_app_frame_toolbar_view",
+-      "//chrome/browser/ui/views/web_apps/frame_toolbar:web_app_frame_toolbar_view_impl",
+       "//chrome/browser/ui/views/web_apps/frame_toolbar:web_app_menu_button",
+-      "//chrome/browser/ui/views/web_apps/frame_toolbar:web_app_menu_button_impl",
+       "//chrome/browser/ui/views/web_apps/frame_toolbar:web_app_navigation_button_container",
+-      "//chrome/browser/ui/views/web_apps/frame_toolbar:web_app_navigation_button_container_impl",
+       "//chrome/browser/ui/views/web_apps/frame_toolbar:web_app_origin_text",
+-      "//chrome/browser/ui/views/web_apps/frame_toolbar:web_app_origin_text_impl",
+       "//chrome/browser/ui/views/web_apps/frame_toolbar:web_app_toolbar_button_container",
+-      "//chrome/browser/ui/views/web_apps/frame_toolbar:web_app_toolbar_button_container_impl",
+       "//chrome/browser/ui/views/web_apps/frame_toolbar:window_controls_overlay_toggle_button",
+-      "//chrome/browser/ui/views/web_apps/frame_toolbar:window_controls_overlay_toggle_button_impl",
+       "//chrome/browser/ui/views/web_apps/isolated_web_apps:isolated_web_app_identity_view",
+       "//chrome/browser/ui/views/web_apps/isolated_web_apps:isolated_web_app_installer_coordinator",
+       "//chrome/browser/ui/views/web_apps/isolated_web_apps:isolated_web_app_installer_view_controller",
+diff --git a/chrome/browser/about_flags.cc b/chrome/browser/about_flags.cc
+--- a/chrome/browser/about_flags.cc
++++ b/chrome/browser/about_flags.cc
+@@ -73,7 +73,6 @@
+ #include "chrome/browser/ui/tabs/tab_group_home/constants.h"
+ #include "chrome/browser/ui/toasts/toast_features.h"
+ #include "chrome/browser/ui/ui_features.h"
+-#include "chrome/browser/ui/webui/flags/flags_ui.h"
+ #include "chrome/browser/unexpire_flags.h"
+ #include "chrome/browser/unexpire_flags_gen.h"
+ #include "chrome/browser/web_applications/link_capturing_features.h"
+@@ -112,6 +111,7 @@
+ #include "components/dom_distiller/core/dom_distiller_switches.h"
+ #include "components/download/public/common/download_features.h"
+ #include "components/enterprise/browser/reporting/reporting_features.h"
++#include "components/enterprise/buildflags/buildflags.h"
+ #include "components/enterprise/client_certificates/core/features.h"
+ #include "components/enterprise/connectors/core/features.h"
+ #include "components/enterprise/data_controls/core/browser/features.h"
+diff --git a/chrome/browser/chrome_content_browser_client_receiver_bindings.cc b/chrome/browser/chrome_content_browser_client_receiver_bindings.cc
+--- a/chrome/browser/chrome_content_browser_client_receiver_bindings.cc
++++ b/chrome/browser/chrome_content_browser_client_receiver_bindings.cc
+@@ -8,6 +8,7 @@
+ #include "base/functional/bind.h"
+ #include "base/metrics/histogram_functions.h"
+ #include "base/task/single_thread_task_runner.h"
++#include "build/branding_buildflags.h"
+ #include "build/build_config.h"
+ #include "chrome/browser/browser_process.h"
+ #include "chrome/browser/chrome_browser_interface_binders.h"
+@@ -45,8 +46,10 @@
+ #include "components/security_interstitials/content/security_interstitial_tab_helper.h"
+ #include "components/spellcheck/spellcheck_buildflags.h"
+ #include "components/subresource_filter/content/browser/content_subresource_filter_throttle_manager.h"
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "components/surface_embed/browser/surface_embed_host.h"
+ #include "components/surface_embed/common/features.h"
++#endif
+ #include "components/sync/base/features.h"
+ #include "content/public/browser/browser_child_process_host.h"
+ #include "content/public/browser/browser_task_traits.h"
+@@ -111,7 +114,9 @@
+ #include "chrome/browser/indigo/onboarding/indigo_onboarding_dialog.h"
+ #include "chrome/browser/password_manager/remote_actor/remote_actor_credential_sharing_impl.h"
+ #include "chrome/browser/record_replay/chrome_record_replay_client.h"
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/ui/webui_browser/webui_browser_ui.h"
++#endif
+ #include "chrome/common/indigo/indigo.mojom.h"
+ #include "chrome/common/password_manager/remote_actor_credential_sharing_policy.h"
+ #include "components/record_replay/core/common/record_replay.mojom.h"
+@@ -443,7 +448,7 @@
+             base::BindRepeating(&BindFacilitatedPaymentsDriver,
+                                 &render_frame_host));
+   }
+-#if !BUILDFLAG(IS_ANDROID)
++#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(HUAZHU_BROWSER)
+   if (base::FeatureList::IsEnabled(surface_embed::features::kSurfaceEmbed)) {
+     associated_registry.AddInterface<surface_embed::mojom::SurfaceEmbedHost>(
+         base::BindRepeating(
+diff --git a/chrome/browser/content_settings/BUILD.gn b/chrome/browser/content_settings/BUILD.gn
+--- a/chrome/browser/content_settings/BUILD.gn
++++ b/chrome/browser/content_settings/BUILD.gn
+@@ -199,6 +199,7 @@
+   deps = [
+     ":content_settings_util",
+     "//base",
++    "//build:branding_buildflags",
+     "//chrome/browser/browsing_data",
+     "//chrome/browser/ui/browser_window",
+     "//content/public/browser",
+diff --git a/chrome/browser/content_settings/chrome_content_settings_utils.cc b/chrome/browser/content_settings/chrome_content_settings_utils.cc
+--- a/chrome/browser/content_settings/chrome_content_settings_utils.cc
++++ b/chrome/browser/content_settings/chrome_content_settings_utils.cc
+@@ -5,6 +5,7 @@
+ #include "chrome/browser/content_settings/chrome_content_settings_utils.h"
+ 
+ #include "base/metrics/histogram_macros.h"
++#include "build/branding_buildflags.h"
+ #include "build/build_config.h"
+ 
+ #if !BUILDFLAG(IS_ANDROID)
+@@ -14,8 +15,10 @@
+ #include "chrome/browser/ui/location_bar/location_bar.h"
+ #include "chrome/browser/ui/location_bar/location_bar_override_data.h"
+ #include "chrome/browser/ui/tabs/tab_strip_model.h"
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/ui/views/frame/browser_view.h"
+ #include "chrome/browser/ui/views/frame/picture_in_picture_browser_frame_view.h"
++#endif
+ #include "chrome/browser/ui/views/picture_in_picture/document_pip_host.h"
+ #include "content/public/browser/web_contents.h"
+ #endif
+@@ -69,6 +72,7 @@
+   if (location_bar)
+     location_bar->UpdateContentSettingsIcons();
+ 
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   // Floating windows (such as document PiP and always-on-top popups) do not
+   // have a location bar, but have some content setting views that need to be
+   // updated too.
+@@ -79,6 +83,7 @@
+     frame_view->UpdateContentSettingsIcons();
+   }
+ #endif
++#endif
+ }
+ 
+ }  // namespace content_settings
+diff --git a/chrome/browser/contextual_tasks/BUILD.gn b/chrome/browser/contextual_tasks/BUILD.gn
+--- a/chrome/browser/contextual_tasks/BUILD.gn
++++ b/chrome/browser/contextual_tasks/BUILD.gn
+@@ -2,6 +2,7 @@
+ # Use of this source code is governed by a BSD-style license that can be
+ # found in the LICENSE file.
+ 
++import("//build/config/chrome_build.gni")
+ import("//components/guest_view/buildflags/buildflags.gni")
+ import("//components/signin/features.gni")
+ import("//extensions/buildflags/buildflags.gni")
+@@ -310,6 +311,7 @@
+     ":mojo_bindings",
+     ":mojom_traits",
+     "//base",
++    "//build:branding_buildflags",
+     "//chrome/browser/autocomplete:aim_eligibility_service",
+     "//chrome/browser/contextual_search",
+     "//chrome/browser/tab_list",
+@@ -565,6 +567,7 @@
+       "//chrome/browser/resources/webui_toolbar_shared:resources",
+       "//chrome/browser/tab_list",
+       "//chrome/browser/ui:browser_actions",
++      "//chrome/browser/ui/content_settings",
+       "//chrome/browser/ui/interaction",
+       "//chrome/browser/ui/lens",
+       "//chrome/browser/ui/tabs:tab_strip",
+@@ -605,8 +608,9 @@
+     deps += [
+       "//chrome/browser/extensions",
+       "//chrome/browser/resources/contextual_tasks/extension:resources",
+-    ]
+-    if (!is_android) {
++      "//chrome/browser/ui/extensions",
++    ]
++    if (!is_android && !is_huazhu_browser) {
+       sources += [
+         "contextual_tasks_extensions_container.cc",
+         "contextual_tasks_extensions_container.h",
+diff --git a/chrome/browser/contextual_tasks/contextual_tasks_location_bar.cc b/chrome/browser/contextual_tasks/contextual_tasks_location_bar.cc
+--- a/chrome/browser/contextual_tasks/contextual_tasks_location_bar.cc
++++ b/chrome/browser/contextual_tasks/contextual_tasks_location_bar.cc
+@@ -9,6 +9,7 @@
+ #include "chrome/browser/contextual_tasks/contextual_tasks_side_panel_coordinator.h"
+ #include "chrome/browser/ui/browser_element_identifiers.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
++#include "chrome/browser/ui/content_settings/content_setting_image_model.h"
+ #include "chrome/browser/ui/views/bubble_anchor_util_views.h"
+ #include "chrome/browser/ui/views/permissions/chip/chip_controller.h"
+ #include "chrome/browser/ui/views/permissions/chip/permission_chip_interface.h"
+@@ -27,13 +28,12 @@
+     BrowserWindowInterface* browser_window,
+     base::RepeatingClosure state_changed_callback)
+     : browser_window_(browser_window),
+-      state_changed_callback_(std::move(state_changed_callback)) {
++      state_changed_callback_(std::move(state_changed_callback)),
++      indicator_models_(
++          ContentSettingImageModel::GenerateContentSettingImageModels()) {
+   // No WebUI delegate is passed: the models are only consulted for the
+   // indicator chip, whose state reaches the WebUI through the permission
+   // dashboard instead.
+-
+-  // Generates the default set of content setting models.
+-  content_setting_image_control_.Init();
+ 
+   permission_dashboard_ = std::make_unique<WebUIPermissionDashboard>(this);
+   permission_dashboard_controller_ =
+@@ -157,8 +157,7 @@
+   if (!GetWebContents()) {
+     return;
+   }
+-  if (content_setting_image_control_.UpdatePermissionDashboard(
+-          permission_dashboard_controller_.get())) {
++  if (permission_dashboard_controller_->UpdateIndicators(indicator_models_)) {
+     OnChanged();
+   }
+ }
+@@ -178,13 +177,7 @@
+     }
+     web_contents_ = contents ? contents->GetWeakPtr() : nullptr;
+   }
+-  // Re-evaluate the activity indicator models (camera/mic/sensors) for the
+-  // new `web_contents_` and push the result into the permission dashboard.
+-  // `UpdatePermissionDashboard` gets web contents from location bar
+-  // dynamically, so this must be called after web contents are set in location
+-  // bar.
+-  content_setting_image_control_.UpdatePermissionDashboard(
+-      permission_dashboard_controller_.get());
++  permission_dashboard_controller_->UpdateIndicators(indicator_models_);
+   OnChanged();
+ }
+ 
+diff --git a/chrome/browser/contextual_tasks/contextual_tasks_location_bar.h b/chrome/browser/contextual_tasks/contextual_tasks_location_bar.h
+--- a/chrome/browser/contextual_tasks/contextual_tasks_location_bar.h
++++ b/chrome/browser/contextual_tasks/contextual_tasks_location_bar.h
+@@ -7,6 +7,7 @@
+ 
+ #include <memory>
+ #include <optional>
++#include <vector>
+ 
+ #include "base/functional/callback.h"
+ #include "base/functional/callback_helpers.h"
+@@ -14,11 +15,11 @@
+ #include "base/memory/weak_ptr.h"
+ #include "chrome/browser/contextual_tasks/location_bar_stub.h"
+ #include "chrome/browser/ui/content_settings/content_setting_image_view_delegate.h"
+-#include "chrome/browser/ui/views/location_bar/webui_content_setting_image_control.h"
+ 
+ class BrowserWindowInterface;
+ class ChipController;
+ class ContentSettingBubbleModelDelegate;
++class ContentSettingImageModel;
+ class PermissionDashboardController;
+ class WebUIPermissionDashboard;
+ 
+@@ -110,7 +111,7 @@
+   // Declared before `permission_dashboard_controller_` so that it is destroyed
+   // after it: `PermissionDashboardController` retains a raw pointer to the
+   // model last passed to its `Update()`.
+-  WebUIContentSettingImageControl content_setting_image_control_{this};
++  std::vector<std::unique_ptr<ContentSettingImageModel>> indicator_models_;
+ 
+   std::unique_ptr<WebUIPermissionDashboard> permission_dashboard_;
+   std::unique_ptr<PermissionDashboardController>
+diff --git a/chrome/browser/contextual_tasks/contextual_tasks_side_panel_coordinator.cc b/chrome/browser/contextual_tasks/contextual_tasks_side_panel_coordinator.cc
+--- a/chrome/browser/contextual_tasks/contextual_tasks_side_panel_coordinator.cc
++++ b/chrome/browser/contextual_tasks/contextual_tasks_side_panel_coordinator.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/contextual_tasks/contextual_tasks_side_panel_coordinator.h"
++
++#include "build/branding_buildflags.h"
+ 
+ #include <algorithm>
+ #include <map>
+@@ -73,7 +75,11 @@
+ #include "chrome/browser/ui/views/page_info/page_info_bubble_specification.h"
+ #include "chrome/browser/ui/views/page_info/page_info_bubble_view.h"
+ #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
++#if BUILDFLAG(HUAZHU_BROWSER)
++#include "chrome/browser/ui/extensions/extensions_container.h"
++#else
+ #include "chrome/browser/contextual_tasks/contextual_tasks_extensions_container.h"
++#endif
+ #endif
+ #include "ui/base/interaction/element_tracker.h"
+ #include "ui/native_theme/native_theme.h"
+@@ -2012,7 +2018,8 @@
+     if (permission_controller_) {
+       permission_controller_->Update(web_contents);
+     }
+-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE) && !BUILDFLAG(IS_ANDROID)
++#if BUILDFLAG(ENABLE_EXTENSIONS_CORE) && !BUILDFLAG(IS_ANDROID) && \
++    !BUILDFLAG(HUAZHU_BROWSER)
+     if (extensions_container_) {
+       extensions_container_->SetWebContents(web_contents);
+     }
+@@ -2289,7 +2296,8 @@
+     if (permission_controller_) {
+       permission_controller_->Update(nullptr);
+     }
+-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE) && !BUILDFLAG(IS_ANDROID)
++#if BUILDFLAG(ENABLE_EXTENSIONS_CORE) && !BUILDFLAG(IS_ANDROID) && \
++    !BUILDFLAG(HUAZHU_BROWSER)
+     if (extensions_container_) {
+       extensions_container_->SetWebContents(nullptr);
+     }
+@@ -3274,6 +3282,13 @@
+ 
+ #if BUILDFLAG(ENABLE_EXTENSIONS_CORE) && !BUILDFLAG(IS_ANDROID)
+ void ContextualTasksSidePanelCoordinator::OnSeeExtensionsClicked() {
++#if BUILDFLAG(HUAZHU_BROWSER)
++  if (auto* browser = GetBrowserWindow()) {
++    if (auto* container = ExtensionsContainer::From(*browser)) {
++      container->ToggleExtensionsMenu();
++    }
++  }
++#else
+   content::WebContents* contents = GetActiveWebContents();
+   if (!contents) {
+     return;
+@@ -3291,6 +3306,7 @@
+     extensions_container_->SetWebContents(contents);
+   }
+   extensions_container_->ShowExtensionsMenu();
++#endif
+ }
+ #endif
+ 
+diff --git a/chrome/browser/contextual_tasks/contextual_tasks_side_panel_coordinator.h b/chrome/browser/contextual_tasks/contextual_tasks_side_panel_coordinator.h
+--- a/chrome/browser/contextual_tasks/contextual_tasks_side_panel_coordinator.h
++++ b/chrome/browser/contextual_tasks/contextual_tasks_side_panel_coordinator.h
+@@ -12,6 +12,7 @@
+ 
+ #include "base/callback_list.h"
+ #include "base/memory/raw_ptr.h"
++#include "build/branding_buildflags.h"
+ #include "base/memory/weak_ptr.h"
+ #include "base/observer_list.h"
+ #include "base/scoped_observation.h"
+@@ -253,9 +254,12 @@
+   }
+ #endif
+ #if BUILDFLAG(ENABLE_EXTENSIONS_CORE) && !BUILDFLAG(IS_ANDROID)
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   ContextualTasksExtensionsContainer* GetExtensionsContainerForTesting() {
+     return extensions_container_.get();
+   }
++#endif
++
+ #endif
+   // Records the time to handshake complete metric for the given WebContents.
+   void RecordTimeToHandshakeComplete(
+@@ -566,7 +570,9 @@
+ 
+ #if BUILDFLAG(ENABLE_EXTENSIONS_CORE) && !BUILDFLAG(IS_ANDROID)
+   void OnSeeExtensionsClicked();
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   std::unique_ptr<ContextualTasksExtensionsContainer> extensions_container_;
++#endif
+ #endif
+ 
+   // Moves cached side panel `WebContents` to new tasks in zero state after the
+diff --git a/chrome/browser/default_browser/BUILD.gn b/chrome/browser/default_browser/BUILD.gn
+--- a/chrome/browser/default_browser/BUILD.gn
++++ b/chrome/browser/default_browser/BUILD.gn
+@@ -1,6 +1,8 @@
+ # Copyright 2025 The Chromium Authors
+ # Use of this source code is governed by a BSD-style license that can be
+ # found in the LICENSE file.
++
++import("//build/config/chrome_build.gni")
+ 
+ assert(!is_android && !is_chromeos,
+        "Default browser is for desktop platforms only except ChromeOS.")
+@@ -31,8 +33,6 @@
+     "default_browser_setter.h",
+     "default_browser_time_after_setter_failure_tracker.cc",
+     "default_browser_time_after_setter_failure_tracker.h",
+-    "setters/default_browser_visual_guided_setter.cc",
+-    "setters/default_browser_visual_guided_setter.h",
+     "setters/shell_integration_default_browser_setter.cc",
+     "setters/shell_integration_default_browser_setter.h",
+   ]
+@@ -40,6 +40,7 @@
+   public_deps = [ "//base" ]
+ 
+   deps = [
++    "//build:branding_buildflags",
+     "//chrome/app:branded_strings_grit",
+     "//chrome/app:generated_resources_grit",
+     "//chrome/app/theme:chrome_unscaled_resources_grit",
+@@ -58,6 +59,13 @@
+     "//ui/message_center/public/cpp",
+     "//url",
+   ]
++
++  if (!is_huazhu_browser) {
++    sources += [
++      "setters/default_browser_visual_guided_setter.cc",
++      "setters/default_browser_visual_guided_setter.h",
++    ]
++  }
+ 
+   if (is_win) {
+     sources += [ "default_browser_monitor_win.cc" ]
+diff --git a/chrome/browser/default_browser/default_browser_features.cc b/chrome/browser/default_browser/default_browser_features.cc
+--- a/chrome/browser/default_browser/default_browser_features.cc
++++ b/chrome/browser/default_browser/default_browser_features.cc
+@@ -9,6 +9,7 @@
+ 
+ #include "base/feature_list.h"
+ #include "base/metrics/field_trial_params.h"
++#include "build/branding_buildflags.h"
+ #include "build/build_config.h"
+ #include "chrome/common/webui_url_constants.h"
+ #include "url/gurl.h"
+@@ -138,11 +139,15 @@
+ }
+ 
+ DefaultBrowserSetterType GetDefaultBrowserSetterType() {
++#if BUILDFLAG(HUAZHU_BROWSER)
++  return DefaultBrowserSetterType::kShellIntegration;
++#else
+   if (!base::FeatureList::IsEnabled(kDefaultBrowserSetterSelection)) {
+     return DefaultBrowserSetterType::kShellIntegration;
+   }
+ 
+   return kDefaultBrowserSetterParam.Get();
++#endif
+ }
+ 
+ GURL GetDefaultBrowserVisualGuideURL() {
+diff --git a/chrome/browser/default_browser/default_browser_manager.cc b/chrome/browser/default_browser/default_browser_manager.cc
+--- a/chrome/browser/default_browser/default_browser_manager.cc
++++ b/chrome/browser/default_browser/default_browser_manager.cc
+@@ -20,11 +20,14 @@
+ #include "base/task/task_traits.h"
+ #include "base/task/thread_pool.h"
+ #include "base/time/time.h"
++#include "build/branding_buildflags.h"
+ #include "chrome/browser/browser_process.h"
+ #include "chrome/browser/default_browser/default_browser_features.h"
+ #include "chrome/browser/default_browser/default_browser_monitor.h"
+ #include "chrome/browser/default_browser/default_browser_notification_observer.h"
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/default_browser/setters/default_browser_visual_guided_setter.h"
++#endif
+ #include "chrome/browser/default_browser/setters/shell_integration_default_browser_setter.h"
+ #include "chrome/browser/shell_integration.h"
+ #include "url/gurl.h"
+@@ -198,10 +201,12 @@
+     case DefaultBrowserSetterType::kShellIntegration:
+       setter = std::make_unique<ShellIntegrationDefaultBrowserSetter>();
+       break;
++#if !BUILDFLAG(HUAZHU_BROWSER)
+     case DefaultBrowserSetterType::kVisualGuide:
+       setter = std::make_unique<DefaultBrowserVisualGuidedSetter>(
+           DefaultBrowserManager::From(g_browser_process)->GetProfile());
+       break;
++#endif
+     default:
+       NOTREACHED();
+   }
+diff --git a/chrome/browser/devtools/devtools_ui_controller.cc b/chrome/browser/devtools/devtools_ui_controller.cc
+--- a/chrome/browser/devtools/devtools_ui_controller.cc
++++ b/chrome/browser/devtools/devtools_ui_controller.cc
+@@ -4,28 +4,26 @@
+ 
+ #include "chrome/browser/devtools/devtools_ui_controller.h"
+ 
+-#include "base/memory/raw_ptr.h"
++#include <utility>
++
++#include "base/functional/bind.h"
+ #include "chrome/browser/devtools/devtools_contents_resizing_strategy.h"
+ #include "chrome/browser/devtools/devtools_window.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+-#include "chrome/browser/ui/views/frame/contents_container_view.h"
+-#include "chrome/browser/ui/views/frame/contents_web_view.h"
+-#include "chrome/browser/ui/views/frame/scrim_view.h"
++#include "ui/views/controls/webview/webview.h"
+ #include "ui/views/focus/external_focus_tracker.h"
+ 
+ DEFINE_USER_DATA(DevtoolsUIController);
+ 
+ DevtoolsUIController::DevtoolsUIController(
+     BrowserWindowInterface* browser,
+-    const std::vector<raw_ptr<ContentsContainerView, DanglingUntriaged>>&
+-        contents_container_views)
++    std::vector<Surface> surfaces)
+     : can_dock_devtools_(browser->GetType() ==
+                          BrowserWindowInterface::Type::TYPE_NORMAL),
+       scoped_data_holder_(browser->GetUnownedUserDataHost(), *this) {
+-  for (ContentsContainerView* contents_container_view :
+-       contents_container_views) {
+-    devtools_web_view_controllers_[contents_container_view] =
+-        std::make_unique<DevtoolsWebViewController>(contents_container_view);
++  for (auto& surface : surfaces) {
++    controllers_.push_back(
++        std::make_unique<DevtoolsWebViewController>(std::move(surface)));
+   }
+ }
+ 
+@@ -37,21 +35,27 @@
+ }
+ 
+ void DevtoolsUIController::TearDown() {
+-  devtools_web_view_controllers_.clear();
++  controllers_.clear();
++}
++
++DevtoolsUIController::DevtoolsWebViewController*
++DevtoolsUIController::FindController(content::WebContents* contents) {
++  for (auto& controller : controllers_) {
++    if (controller->surface().contents->web_contents() == contents) {
++      return controller.get();
++    }
++  }
++  return nullptr;
+ }
+ 
+ bool DevtoolsUIController::UpdateDevtools(
+     content::WebContents* web_contents,
+     bool update_devtools_web_contents) {
+-  auto it = std::ranges::find_if(
+-      devtools_web_view_controllers_, [&web_contents](const auto& entry) {
+-        return entry.first->contents_view()->web_contents() == web_contents;
+-      });
+-  if (it == devtools_web_view_controllers_.end()) {
++  auto* controller = FindController(web_contents);
++  if (!controller) {
+     return false;
+   }
+ 
+-  DevtoolsWebViewController* controller = it->second.get();
+   if (update_devtools_web_contents &&
+       !DevToolsWindow::GetInTabWebContents(web_contents, nullptr)) {
+     controller->RestoreFocus();
+@@ -60,8 +64,7 @@
+   const bool requires_layout =
+       controller->UpdateDevtools(web_contents, update_devtools_web_contents);
+   if (requires_layout) {
+-    ContentsContainerView* container_view = it->first;
+-    container_view->InvalidateLayout();
++    controller->surface().contents->parent()->InvalidateLayout();
+   }
+   return requires_layout;
+ }
+@@ -73,21 +76,15 @@
+ void DevtoolsUIController::SetDevtoolsScrimVisibility(
+     content::WebContents* web_contents,
+     bool visible) {
+-  auto it = std::ranges::find_if(
+-      devtools_web_view_controllers_, [&web_contents](const auto& entry) {
+-        return entry.first->contents_view()->web_contents() == web_contents;
+-      });
+-  if (it != devtools_web_view_controllers_.end()) {
+-    ContentsContainerView* container_view = it->first;
+-    container_view->devtools_scrim_view()->SetVisible(visible);
++  if (auto* controller = FindController(web_contents)) {
++    controller->surface().scrim->SetVisible(visible);
+   }
+ }
+ 
+ DevtoolsUIController::DevtoolsWebViewController::DevtoolsWebViewController(
+-    ContentsContainerView* contents_container_view)
+-    : contents_container_view_(contents_container_view) {
+-  ContentsWebView* contents_web_view =
+-      contents_container_view_->contents_view();
++    Surface surface)
++    : surface_(std::move(surface)) {
++  auto* contents_web_view = surface_.contents.get();
+   web_contents_attached_subscription_ =
+       contents_web_view->AddWebContentsAttachedCallback(
+           base::BindRepeating(&DevtoolsWebViewController::OnWebContentsAttached,
+@@ -104,8 +101,7 @@
+ 
+ void DevtoolsUIController::DevtoolsWebViewController::OnWebContentsAttached(
+     views::WebView* web_view) {
+-  UpdateDevtools(contents_container_view_->contents_view()->web_contents(),
+-                 true);
++  UpdateDevtools(web_view->web_contents(), true);
+ }
+ 
+ void DevtoolsUIController::DevtoolsWebViewController::OnWebContentsDetached(
+@@ -116,9 +112,9 @@
+ bool DevtoolsUIController::DevtoolsWebViewController::UpdateDevtools(
+     content::WebContents* web_contents,
+     bool update_devtools_web_contents) {
+-  ContentsWebView* contents_view = contents_container_view_->contents_view();
+-  views::WebView* devtools_web_view =
+-      contents_container_view_->devtools_web_view();
++  auto* contents_view = surface_.contents.get();
++  auto* devtools_web_view = surface_.devtools.get();
++  auto* container = contents_view->parent();
+   DevToolsContentsResizingStrategy strategy;
+   content::WebContents* devtools =
+       DevToolsWindow::GetInTabWebContents(web_contents, &strategy);
+@@ -131,7 +127,7 @@
+       // Install devtools focus tracker when dev tools window is shown for the
+       // first time.
+       devtools_focus_tracker_ = std::make_unique<views::ExternalFocusTracker>(
+-          devtools_web_view, contents_container_view_->GetFocusManager());
++          devtools_web_view, container->GetFocusManager());
+     }
+ 
+     // Reset the focus tracker when hiding devtools window.
+@@ -142,39 +138,25 @@
+     devtools_web_view->SetWebContents(devtools);
+   }
+ 
+-  bool devtools_layout_updated;
+-  if (devtools) {
+-    devtools_layout_updated =
+-        !devtools_web_view->GetVisible() ||
+-        !contents_container_view_->contents_resizing_strategy().Equals(
+-            strategy);
+-    devtools_web_view->SetVisible(true);
+-    contents_container_view_->SetContentsResizingStrategy(strategy);
+-  } else {
+-    devtools_layout_updated =
+-        devtools_web_view->GetVisible() ||
+-        !contents_container_view_->contents_resizing_strategy().Equals(
+-            DevToolsContentsResizingStrategy());
+-    devtools_web_view->SetVisible(false);
+-    contents_container_view_->SetContentsResizingStrategy(
+-        DevToolsContentsResizingStrategy());
+-  }
++  const bool visibility_changed = devtools_web_view->GetVisible() != !!devtools;
++  devtools_web_view->SetVisible(!!devtools);
++  const bool bounds_changed = surface_.apply_strategy.Run(strategy);
+ 
+   if (devtools) {
+     // When strategy.hide_inspected_contents() returns true, we are hiding the
+     // WebContents behind the devtools_web_view_. Otherwise, the WebContents
+     // should be right above the devtools_web_view_.
+     size_t devtools_index =
+-        contents_container_view_->GetIndexOf(devtools_web_view).value();
++        container->GetIndexOf(devtools_web_view).value();
+     size_t contents_index =
+-        contents_container_view_->GetIndexOf(contents_view).value();
++        container->GetIndexOf(contents_view).value();
+     bool devtools_is_on_top = devtools_index > contents_index;
+     if (strategy.hide_inspected_contents() != devtools_is_on_top) {
+-      contents_container_view_->ReorderChildView(contents_view, devtools_index);
++      container->ReorderChildView(contents_view, devtools_index);
+     }
+   }
+ 
+-  return devtools_layout_updated;
++  return visibility_changed || bounds_changed;
+ }
+ 
+ void DevtoolsUIController::DevtoolsWebViewController::RestoreFocus() {
+diff --git a/chrome/browser/devtools/devtools_ui_controller.h b/chrome/browser/devtools/devtools_ui_controller.h
+--- a/chrome/browser/devtools/devtools_ui_controller.h
++++ b/chrome/browser/devtools/devtools_ui_controller.h
+@@ -6,20 +6,23 @@
+ #define CHROME_BROWSER_DEVTOOLS_DEVTOOLS_UI_CONTROLLER_H_
+ 
+ #include <memory>
++#include <vector>
+ 
+ #include "base/callback_list.h"
++#include "base/functional/callback.h"
+ #include "base/memory/raw_ptr.h"
+ #include "ui/base/unowned_user_data/scoped_unowned_user_data.h"
+ #include "ui/views/focus/external_focus_tracker.h"
+ 
+ class BrowserWindowInterface;
+-class ContentsContainerView;
++class DevToolsContentsResizingStrategy;
+ 
+ namespace content {
+ class WebContents;
+ }  // namespace content
+ 
+ namespace views {
++class View;
+ class WebView;
+ }  // namespace views
+ 
+@@ -28,10 +31,16 @@
+  public:
+   DECLARE_USER_DATA(DevtoolsUIController);
+ 
+-  DevtoolsUIController(
+-      BrowserWindowInterface* browser,
+-      const std::vector<raw_ptr<ContentsContainerView, DanglingUntriaged>>&
+-          contents_container_views);
++  struct Surface {
++    raw_ptr<views::WebView> contents;
++    raw_ptr<views::WebView> devtools;
++    raw_ptr<views::View> scrim;
++    base::RepeatingCallback<bool(const DevToolsContentsResizingStrategy&)>
++        apply_strategy;
++  };
++
++  DevtoolsUIController(BrowserWindowInterface* browser,
++                        std::vector<Surface> surfaces);
+   ~DevtoolsUIController();
+ 
+   DevtoolsUIController(const DevtoolsUIController&) = delete;
+@@ -52,12 +61,10 @@
+                                   bool visible);
+ 
+  private:
+-  // Controller for a single DevtoolsWebView owned by |contents_container_view|.
+-  // Manages updating the devtools window.
++  // Updates the DevTools view for one inspected surface.
+   class DevtoolsWebViewController {
+    public:
+-    explicit DevtoolsWebViewController(
+-        ContentsContainerView* contents_container_view);
++    explicit DevtoolsWebViewController(Surface surface);
+     DevtoolsWebViewController(const DevtoolsWebViewController&) = delete;
+     DevtoolsWebViewController& operator=(const DevtoolsWebViewController&) =
+         delete;
+@@ -78,8 +85,10 @@
+ 
+     void RestoreFocus();
+ 
++    const Surface& surface() const { return surface_; }
++
+    private:
+-    raw_ptr<ContentsContainerView> contents_container_view_;
++    const Surface surface_;
+     // Tracks and stores the last focused view which is not the
+     // devtools_web_view_ or any of its children. Used to restore focus once
+     // the devtools_web_view_ is hidden.
+@@ -89,8 +98,9 @@
+     base::CallbackListSubscription web_contents_detached_subscription_;
+   };
+ 
+-  std::map<ContentsContainerView*, std::unique_ptr<DevtoolsWebViewController>>
+-      devtools_web_view_controllers_;
++  DevtoolsWebViewController* FindController(content::WebContents* contents);
++
++  std::vector<std::unique_ptr<DevtoolsWebViewController>> controllers_;
+ 
+   const bool can_dock_devtools_;
+ 
+diff --git a/chrome/browser/enterprise/data_protection/data_protection_ui_controller.cc b/chrome/browser/enterprise/data_protection/data_protection_ui_controller.cc
+--- a/chrome/browser/enterprise/data_protection/data_protection_ui_controller.cc
++++ b/chrome/browser/enterprise/data_protection/data_protection_ui_controller.cc
+@@ -5,6 +5,7 @@
+ #include "chrome/browser/enterprise/data_protection/data_protection_ui_controller.h"
+ 
+ #include <algorithm>
++#include <utility>
+ 
+ #include "base/feature_list.h"
+ #include "chrome/browser/enterprise/data_protection/data_protection_features.h"
+@@ -14,26 +15,23 @@
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ #include "chrome/browser/ui/tabs/public/tab_features.h"
+-#include "chrome/browser/ui/views/frame/browser_view.h"
+-#include "chrome/browser/ui/views/frame/contents_web_view.h"
+ #include "components/enterprise/watermarking/content/watermark_text_container.h"
+ #include "components/enterprise/watermarking/watermark.h"
+ #include "components/tabs/public/tab_interface.h"
+ #include "content/public/browser/navigation_controller.h"
+ #include "content/public/browser/web_contents.h"
+ #include "content/public/browser/web_contents_observer.h"
++#include "ui/views/controls/webview/webview.h"
+ 
+ namespace enterprise_data_protection {
+ 
+ DataProtectionUIController::ContentsViewDataProtectionController::
+     ContentsViewDataProtectionController(
+         DataProtectionUIController* owner,
+-        ContentsContainerView* contents_container_view,
++        Surface surface,
+         PrefService* prefs)
+-    : owner_(owner),
+-      contents_container_view_(contents_container_view),
+-      prefs_(prefs) {
+-  ContentsWebView* contents_web_view = contents_container_view->contents_view();
++    : owner_(owner), surface_(std::move(surface)), prefs_(prefs) {
++  auto* contents_web_view = surface_.web_view.get();
+   web_contents_attached_subscription_ =
+       contents_web_view->AddWebContentsAttachedCallback(base::BindRepeating(
+           &ContentsViewDataProtectionController::OnWebContentsAttached,
+@@ -66,7 +64,7 @@
+   enterprise_data_protection::DataProtectionNavigationController* controller =
+       tab->GetTabFeatures()->data_protection_controller();
+ 
+-  contents_container_view_->ApplyWatermarkSettings(
++  surface_.apply_watermark.Run(
+       controller->watermark_text(), enterprise_watermark::GetFillColor(prefs_),
+       enterprise_watermark::GetOutlineColor(prefs_),
+       enterprise_watermark::GetFontSize(prefs_));
+@@ -88,6 +86,7 @@
+ void DataProtectionUIController::ContentsViewDataProtectionController::
+     OnWebContentsDetached(views::WebView* web_view) {
+   watermark_subscription_ = base::CallbackListSubscription();
++  OnWatermarkStringUpdated(std::string());
+ #if BUILDFLAG(ENTERPRISE_SCREENSHOT_PROTECTION)
+   screenshot_subscription_ = base::CallbackListSubscription();
+ #endif
+@@ -95,7 +94,7 @@
+ 
+ void DataProtectionUIController::ContentsViewDataProtectionController::
+     OnWatermarkStringUpdated(const std::string& watermark_string) {
+-  contents_container_view_->ApplyWatermarkSettings(
++  surface_.apply_watermark.Run(
+       watermark_string, enterprise_watermark::GetFillColor(prefs_),
+       enterprise_watermark::GetOutlineColor(prefs_),
+       enterprise_watermark::GetFontSize(prefs_));
+@@ -112,16 +111,16 @@
+ bool DataProtectionUIController::ContentsViewDataProtectionController::
+     GetScreenshotAllowed() {
+   // It is possible with splits in an intermediate state that there is no
+-  // attached webcontents to the `contents_container_view_` This can happen
+-  // during reversing of splits since the webcontents could be detached from one
+-  // of the views.
+-  if (!contents_container_view_->GetVisible() ||
+-      !contents_container_view_->contents_view()->web_contents()) {
++  // attached WebContents to the surface. This can happen during split swaps.
++  if (!surface_.container->GetVisible() || !surface_.web_view->web_contents()) {
+     return true;
+   }
+ 
+-  tabs::TabInterface* tab = tabs::TabInterface::GetFromContents(
+-      contents_container_view_->contents_view()->web_contents());
++  tabs::TabInterface* tab =
++      tabs::TabInterface::MaybeGetFromContents(surface_.web_view->web_contents());
++  if (!tab) {
++    return true;
++  }
+ 
+   enterprise_data_protection::DataProtectionNavigationController* controller =
+       tab->GetTabFeatures()->data_protection_controller();
+@@ -133,17 +132,23 @@
+ DEFINE_USER_DATA(DataProtectionUIController);
+ 
+ DataProtectionUIController::DataProtectionUIController(
+-    BrowserView* browser_view)
+-    : browser_view_(browser_view),
+-      scoped_data_holder_(browser_view->browser()->GetUnownedUserDataHost(),
+-                          *this) {
+-  for (ContentsContainerView* contents_container_view :
+-       browser_view->GetContentsContainerViews()) {
++    BrowserWindowInterface& browser,
++    std::vector<Surface> surfaces,
++    base::RepeatingCallback<void(bool)> set_allow_screenshots)
++    :
++#if BUILDFLAG(ENTERPRISE_SCREENSHOT_PROTECTION)
++      set_allow_screenshots_(std::move(set_allow_screenshots)),
++#endif
++      surfaces_(std::move(surfaces)),
++      scoped_data_holder_(browser.GetUnownedUserDataHost(), *this) {
++  for (const auto& surface : surfaces_) {
+     contents_view_data_protection_controllers_.push_back(
+         std::make_unique<ContentsViewDataProtectionController>(
+-            this, contents_container_view,
+-            browser_view->GetProfile()->GetPrefs()));
++            this, surface, browser.GetProfile()->GetPrefs()));
+   }
++#if BUILDFLAG(ENTERPRISE_SCREENSHOT_PROTECTION)
++  MaybeUpdateScreenshotSettings();
++#endif
+ }
+ 
+ // static
+@@ -158,10 +163,9 @@
+     SkColor fill_color,
+     SkColor outline_color,
+     int font_size) {
+-  for (ContentsContainerView* contents_container_view :
+-       browser_view_->GetContentsContainerViews()) {
+-    contents_container_view->ApplyWatermarkSettings(watermark_text, fill_color,
+-                                                    outline_color, font_size);
++  for (const auto& surface : surfaces_) {
++    surface.apply_watermark.Run(watermark_text, fill_color, outline_color,
++                                font_size);
+   }
+ }
+ 
+@@ -176,7 +180,7 @@
+                     return !controller->GetScreenshotAllowed();
+                   });
+ 
+-  browser_view_->ApplyScreenshotSettings(!disallow_screenshot);
++  set_allow_screenshots_.Run(!disallow_screenshot);
+ }
+ #endif
+ 
+diff --git a/chrome/browser/enterprise/data_protection/data_protection_ui_controller.h b/chrome/browser/enterprise/data_protection/data_protection_ui_controller.h
+--- a/chrome/browser/enterprise/data_protection/data_protection_ui_controller.h
++++ b/chrome/browser/enterprise/data_protection/data_protection_ui_controller.h
+@@ -6,19 +6,21 @@
+ #define CHROME_BROWSER_ENTERPRISE_DATA_PROTECTION_DATA_PROTECTION_UI_CONTROLLER_H_
+ 
+ #include <memory>
++#include <string>
++#include <vector>
+ 
+ #include "base/callback_list.h"
++#include "base/functional/callback.h"
+ #include "base/memory/raw_ptr.h"
+ #include "components/enterprise/buildflags/buildflags.h"
+ #include "third_party/skia/include/core/SkColor.h"
+ #include "ui/base/unowned_user_data/scoped_unowned_user_data.h"
+ 
+ namespace views {
++class View;
+ class WebView;
+ }
+ 
+-class ContentsContainerView;
+-class BrowserView;
+ class BrowserWindowInterface;
+ class PrefService;
+ 
+@@ -28,7 +30,17 @@
+ // show watermarks and apply screenshot policy to the browser.
+ class DataProtectionUIController {
+  public:
+-  explicit DataProtectionUIController(BrowserView* browser_view);
++  struct Surface {
++    raw_ptr<views::WebView> web_view;
++    raw_ptr<views::View> container;
++    base::RepeatingCallback<void(const std::string&, SkColor, SkColor, int)>
++        apply_watermark;
++  };
++
++  DataProtectionUIController(
++      BrowserWindowInterface& browser,
++      std::vector<Surface> surfaces,
++      base::RepeatingCallback<void(bool)> set_allow_screenshots);
+   ~DataProtectionUIController();
+ 
+   DECLARE_USER_DATA(DataProtectionUIController);
+@@ -36,14 +48,12 @@
+   static DataProtectionUIController* From(
+       BrowserWindowInterface* browser_window_interface);
+ 
+-  // controller tied to a `contents_container_view` that is responsible for
+-  // setting and clearing watermark on the view. It is also responsible for
+-  // notifying DataProtectionUIController to update screenshot policy.
++  // Applies the attached tab's policy to one browser surface.
+   class ContentsViewDataProtectionController {
+    public:
+     ContentsViewDataProtectionController(
+         DataProtectionUIController* owner,
+-        ContentsContainerView* contents_container_view,
++        Surface surface,
+         PrefService* prefs);
+     ~ContentsViewDataProtectionController();
+ 
+@@ -68,7 +78,7 @@
+     void OnWebContentsDetached(views::WebView* web_view);
+ 
+     raw_ptr<DataProtectionUIController> owner_;
+-    raw_ptr<ContentsContainerView> contents_container_view_;
++    const Surface surface_;
+     raw_ptr<PrefService> prefs_;
+ 
+     // Subscriptions for web contents changed
+@@ -92,7 +102,10 @@
+ #endif
+ 
+  private:
+-  raw_ptr<BrowserView> browser_view_;
++#if BUILDFLAG(ENTERPRISE_SCREENSHOT_PROTECTION)
++  const base::RepeatingCallback<void(bool)> set_allow_screenshots_;
++#endif
++  const std::vector<Surface> surfaces_;
+   std::vector<std::unique_ptr<ContentsViewDataProtectionController>>
+       contents_view_data_protection_controllers_;
+   ui::ScopedUnownedUserData<DataProtectionUIController> scoped_data_holder_;
+diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+--- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
++++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+@@ -1310,6 +1310,8 @@
+       settings_api::PrefType::kBoolean;
+ #endif  // !BUILDFLAG(IS_CHROMEOS)
+ 
++  (*s_allowlist)[::prefs::kBrowserColorScheme] = settings_api::PrefType::kNumber;
++
+   // Proxy settings.
+   (*s_allowlist)[proxy_config::prefs::kProxy] =
+       settings_api::PrefType::kDictionary;
+diff --git a/chrome/browser/indigo/BUILD.gn b/chrome/browser/indigo/BUILD.gn
+--- a/chrome/browser/indigo/BUILD.gn
++++ b/chrome/browser/indigo/BUILD.gn
+@@ -100,7 +100,8 @@
+     "//chrome/browser/ui/side_panel",
+     "//chrome/browser/ui/side_panel:side_panel_views_dependent",
+     "//chrome/browser/ui/toasts",
+-    "//chrome/browser/ui/views/frame:browser_view_header",
++    "//chrome/browser/ui/views/frame:contents_container_view",
++    "//chrome/browser/ui/views/frame:contents_web_view",
+     "//chrome/browser/ui/views/indigo:impl",
+     "//chrome/browser/ui/views/page_action",
+     "//chrome/common:chrome_features",
+diff --git a/chrome/browser/indigo/indigo_page_action_controller.cc b/chrome/browser/indigo/indigo_page_action_controller.cc
+--- a/chrome/browser/indigo/indigo_page_action_controller.cc
++++ b/chrome/browser/indigo/indigo_page_action_controller.cc
+@@ -48,7 +48,8 @@
+ #include "chrome/browser/ui/page_action/page_action_controller.h"
+ #include "chrome/browser/ui/toasts/api/toast_id.h"
+ #include "chrome/browser/ui/toasts/toast_controller.h"
+-#include "chrome/browser/ui/views/frame/browser_view.h"
++#include "chrome/browser/ui/views/frame/contents_container_view.h"
++#include "chrome/browser/ui/views/frame/contents_web_view.h"
+ #include "chrome/common/chrome_features.h"
+ #include "chrome/common/webui_url_constants.h"
+ #include "components/optimization_guide/core/hints/optimization_guide_decider.h"
+@@ -73,6 +74,7 @@
+ #include "ui/base/window_open_disposition.h"
+ #include "ui/gfx/image/image_skia.h"
+ #include "ui/views/view.h"
++#include "ui/views/view_utils.h"
+ 
+ #if BUILDFLAG(GOOGLE_CHROME_BRANDING)
+ #include "chrome/browser/indigo/resources/vector_icons.h"
+@@ -500,10 +502,13 @@
+ }
+ 
+ void IndigoPageActionController::ShowToolbar() {
++  views::View* parent_view = GetIndigoOverlayView();
++  if (!parent_view) {
++    return;
++  }
+   if (!toolbar_) {
+     toolbar_ = std::make_unique<IndigoToolbar>(this);
+   }
+-  views::View* parent_view = GetIndigoOverlayView();
+   toolbar_->Show(parent_view);
+   if (tracked_bounds_) {
+     toolbar_->UpdateTrackedPosition(*tracked_bounds_);
+@@ -892,15 +897,14 @@
+     return nullptr;
+   }
+ 
+-  auto* browser_view =
+-      BrowserView::GetBrowserViewForBrowser(tab().GetBrowserWindowInterface());
+-  CHECK(browser_view);
+-
++  auto* contents_view =
++      ContentsWebView::FindForWebContents(tab().GetContents());
+   auto* contents_container =
+-      browser_view->GetContentsContainerViewFor(tab().GetContents());
+-  CHECK(contents_container);
+-
+-  return contents_container->indigo_overlay_view();
++      contents_view
++          ? views::AsViewClass<ContentsContainerView>(contents_view->parent())
++          : nullptr;
++  return contents_container ? contents_container->indigo_overlay_view()
++                            : nullptr;
+ }
+ 
+ void IndigoPageActionController::ShowAnchoredMessage(
+diff --git a/chrome/browser/media/webrtc/BUILD.gn b/chrome/browser/media/webrtc/BUILD.gn
+--- a/chrome/browser/media/webrtc/BUILD.gn
++++ b/chrome/browser/media/webrtc/BUILD.gn
+@@ -243,7 +243,6 @@
+       "//chrome/browser/controlled_frame:media_access_handler",
+       "//chrome/browser/ui:browser_window_header",
+       "//chrome/browser/ui/tabs:tab_strip",
+-      "//chrome/browser/ui/views/frame:browser_view_header",
+       "//chrome/browser/ui/web_applications",
+       "//extensions/browser",
+       "//extensions/browser/kiosk",
+@@ -372,8 +371,8 @@
+ 
+   defines = [ "ZLIB_CONST" ]
+ 
+-  if (toolkit_views) {
+-    deps += [ "//chrome/browser/ui/views/frame:browser_widget" ]
++  if (toolkit_views && !is_win) {
++    deps += [ "//ui/views" ]
+   }
+ }
+ 
+diff --git a/chrome/browser/media/webrtc/display_media_access_handler.cc b/chrome/browser/media/webrtc/display_media_access_handler.cc
+--- a/chrome/browser/media/webrtc/display_media_access_handler.cc
++++ b/chrome/browser/media/webrtc/display_media_access_handler.cc
+@@ -43,8 +43,7 @@
+ #include "url/origin.h"
+ 
+ #if defined(TOOLKIT_VIEWS)
+-#include "chrome/browser/ui/views/frame/browser_view.h"
+-#include "chrome/browser/ui/views/frame/browser_widget.h"
++#include "ui/views/widget/widget.h"
+ #endif  // defined(TOOLKIT_VIEWS)
+ 
+ #if BUILDFLAG(IS_CHROMEOS)
+@@ -543,11 +542,10 @@
+     // proxy for "the user's last interaction", but it's good enough.
+     if (gfx::NativeWindow native_window =
+             child_web_contents->GetTopLevelNativeWindow()) {
+-      if (auto* browser_view =
+-              BrowserView::GetBrowserViewForNativeWindow(native_window)) {
+-        if (browser_view->GetWidget()->IsActive()) {
+-          ui_web_contents = child_web_contents;
+-        }
++      if (const auto* widget =
++              views::Widget::GetWidgetForNativeWindow(native_window);
++          widget && widget->IsActive()) {
++        ui_web_contents = child_web_contents;
+       }
+     }
+   }
+diff --git a/chrome/browser/prefs/browser_prefs.cc b/chrome/browser/prefs/browser_prefs.cc
+--- a/chrome/browser/prefs/browser_prefs.cc
++++ b/chrome/browser/prefs/browser_prefs.cc
+@@ -100,7 +100,6 @@
+ #include "chrome/browser/ui/toolbar/toolbar_pref_names.h"
+ #include "chrome/browser/ui/webui/accessibility/accessibility_ui.h"
+ #include "chrome/browser/ui/webui/bookmarks/bookmark_prefs.h"
+-#include "chrome/browser/ui/webui/flags/flags_ui.h"
+ #include "chrome/browser/ui/webui/ntp/new_tab_ui.h"
+ #include "chrome/browser/ui/webui/policy/policy_ui.h"
+ #include "chrome/browser/ui/webui/print_preview/policy_settings.h"
+@@ -353,7 +352,7 @@
+ #endif  // BUILDFLAG(ENABLE_DEVTOOLS_FRONTEND)
+ 
+ #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
+-#include "chrome/browser/ui/webui/whats_new/whats_new_ui.h"
++#include "chrome/browser/ui/webui/whats_new/whats_new_storage_service_impl.h"
+ #endif
+ 
+ #if BUILDFLAG(IS_CHROMEOS)
+@@ -1851,7 +1850,7 @@
+ 
+ #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
+   scheduled_restart::ScheduledRestartManager::RegisterLocalStatePrefs(registry);
+-  WhatsNewUI::RegisterLocalStatePrefs(registry);
++  whats_new::WhatsNewStorageServiceImpl::RegisterLocalStatePrefs(registry);
+ #endif
+ 
+ #if BUILDFLAG(ENABLE_DICE_SUPPORT)
+diff --git a/chrome/browser/profiles/batch_upload/batch_upload_service.cc b/chrome/browser/profiles/batch_upload/batch_upload_service.cc
+--- a/chrome/browser/profiles/batch_upload/batch_upload_service.cc
++++ b/chrome/browser/profiles/batch_upload/batch_upload_service.cc
+@@ -19,7 +19,6 @@
+ #include "chrome/browser/signin/identity_manager_factory.h"
+ #include "chrome/browser/signin/signin_promo_util.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+-#include "chrome/browser/ui/views/frame/browser_view.h"
+ #include "chrome/browser/ui/views/frame/toolbar_button_provider.h"
+ #include "chrome/browser/ui/views/toolbar/avatar_toolbar_button_interface.h"
+ #include "chrome/grit/generated_resources.h"
+@@ -377,17 +376,19 @@
+     BrowserWindowInterface* browser) {
+   CHECK(browser);
+   CHECK(state_.saving_browser_state_);
+-  // Show the text.
++  auto* toolbar = ToolbarButtonProvider::From(browser);
++  auto* avatar = toolbar ? toolbar->GetAvatarToolbarButtonInterface() : nullptr;
++  if (!avatar) {
++    state_.saving_browser_state_.reset();
++    return;
++  }
+   state_.saving_browser_state_->avatar_override_clear_callback_ =
+-      BrowserView::GetBrowserViewForBrowser(browser)
+-          ->toolbar_button_provider()
+-          ->GetAvatarToolbarButtonInterface()
+-          ->SetExplicitButtonState(
+-              l10n_util::GetStringUTF16(
+-                  IDS_BATCH_UPLOAD_AVATAR_BUTTON_SAVING_TO_ACCOUNT),
+-              /*accessibility_label=*/std::nullopt,
+-              /*explicit_action=*/std::nullopt,
+-              /*should_announce=*/true);
++      avatar->SetExplicitButtonState(
++          l10n_util::GetStringUTF16(
++              IDS_BATCH_UPLOAD_AVATAR_BUTTON_SAVING_TO_ACCOUNT),
++          /*accessibility_label=*/std::nullopt,
++          /*explicit_action=*/std::nullopt,
++          /*should_announce=*/true);
+ 
+   // Prepare the timer to stop the overridden text from showing.
+   state_.saving_browser_state_->avatar_override_timer_.Start(
+diff --git a/chrome/browser/sessions/session_restore.cc b/chrome/browser/sessions/session_restore.cc
+--- a/chrome/browser/sessions/session_restore.cc
++++ b/chrome/browser/sessions/session_restore.cc
+@@ -37,6 +37,7 @@
+ #include "base/task/single_thread_task_runner.h"
+ #include "base/time/time.h"
+ #include "base/token.h"
++#include "build/branding_buildflags.h"
+ #include "build/build_config.h"
+ #include "chrome/browser/after_startup_task_utils.h"
+ #include "chrome/browser/browser_process.h"
+@@ -136,7 +137,8 @@
+ #include "ui/aura/window_occlusion_tracker.h"
+ #endif
+ 
+-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
++#if !BUILDFLAG(HUAZHU_BROWSER) && \
++    (BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX))
+ #include "chrome/browser/ui/webui/whats_new/whats_new_fetcher.h"
+ #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
+ 
+@@ -1430,7 +1432,8 @@
+     bool is_first_tab = true;
+     for (const auto& startup_tab : startup_tabs) {
+       const GURL& url = startup_tab.url;
+-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
++#if !BUILDFLAG(HUAZHU_BROWSER) && \
++    (BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX))
+       if (url == whats_new::GetWebUIStartupURL()) {
+         whats_new::StartWhatsNewFetch(browser);
+         continue;
+diff --git a/components/fullscreen_control/subtle_notification_view.cc b/components/fullscreen_control/subtle_notification_view.cc
+--- a/components/fullscreen_control/subtle_notification_view.cc
++++ b/components/fullscreen_control/subtle_notification_view.cc
+@@ -34,7 +34,7 @@
+ const int kMiddlePaddingPx = 30;
+ 
+ const int kOuterPaddingHorizPx = 40;
+-const int kOuterPaddingVertPx = 8;
++const int kOuterPaddingVertPx = 14;
+ 
+ // Spacing around the key name.
+ const int kKeyNameMarginHorizPx = 7;

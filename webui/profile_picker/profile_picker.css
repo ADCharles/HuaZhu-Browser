@@ -1,0 +1,116 @@
+:root {
+  color-scheme: light dark;
+  --surface: #fafafa;
+  --card: #fff;
+  --border: #dedee2;
+  --ink: #1e1f23;
+  --muted: #5c5f69;
+  --active: #1554ae;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #17181b;
+    --card: #222328;
+    --border: #414249;
+    --ink: #f0f1f3;
+    --muted: #bbbcc5;
+    --active: #a7c7ff;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: 14px/1.5 'Segoe UI', 'Microsoft YaHei UI', system-ui, sans-serif;
+}
+
+main {
+  box-sizing: border-box;
+  margin: 0 auto;
+  max-width: 560px;
+  padding: 36px 28px 24px;
+}
+
+header,
+ footer,
+ .profile,
+ .profile-choice,
+ form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+header { margin-bottom: 24px; }
+
+header p { margin: 0 0 2px;
+ color: var(--muted); }
+
+h1 { margin: 0;
+ font-size: 24px; }
+
+h2 { margin: 0;
+ font-size: 18px; }
+
+ul { margin: 0;
+ padding: 0;
+ list-style: none; }
+
+.profile {
+  margin: 0 0 8px;
+  padding: 4px 8px 4px 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+button {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 5px 10px;
+}
+
+button:hover { border-color: var(--active); }
+
+button:focus-visible { outline: 2px solid var(--active);
+ outline-offset: 2px; }
+
+button:disabled { opacity: 0.55;
+ cursor: default; }
+
+.profile-choice {
+  flex: 1;
+  text-align: start;
+  min-width: 0;
+  border-color: transparent;
+}
+
+.profile-choice img { border-radius: 50%; }
+
+.profile-choice span { overflow-wrap: anywhere; }
+
+.profile-choice small { display: block;
+ color: var(--muted); }
+
+footer,
+ form { flex-wrap: wrap; }
+
+form { justify-content: end; }
+
+#status:empty { display: none; }
+
+dialog {
+  width: min(350px, calc(100% - 56px));
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+dialog::backdrop { background: #0006; }

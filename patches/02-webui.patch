@@ -1,0 +1,4376 @@
+diff --git a/chrome/browser/chrome_browser_interface_binders_webui.cc b/chrome/browser/chrome_browser_interface_binders_webui.cc
+--- a/chrome/browser/chrome_browser_interface_binders_webui.cc
++++ b/chrome/browser/chrome_browser_interface_binders_webui.cc
+@@ -5,6 +5,7 @@
+ #include "chrome/browser/chrome_browser_interface_binders_webui.h"
+ 
+ #include "build/android_buildflags.h"
++#include "build/branding_buildflags.h"
+ #include "chrome/browser/browser_actuator/internals/browser_actuator_internals.mojom.h"
+ #include "chrome/browser/browser_actuator/internals/browser_actuator_internals_ui.h"
+ #include "chrome/browser/chrome_browser_interface_binders.h"
+@@ -18,7 +19,9 @@
+ #include "chrome/browser/ui/webui/actor_internals/actor_internals_ui.h"
+ #include "chrome/browser/ui/webui/bluetooth_internals/bluetooth_internals.mojom.h"
+ #include "chrome/browser/ui/webui/bluetooth_internals/bluetooth_internals_ui.h"
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/ui/webui/chrome_urls/chrome_urls_ui.h"
++#endif
+ #include "chrome/browser/ui/webui/connectors_internals/connectors_internals_ui.h"
+ #include "chrome/browser/ui/webui/content_settings/content_settings_internals.mojom.h"
+ #include "chrome/browser/ui/webui/content_settings/content_settings_ui.h"
+@@ -257,8 +260,10 @@
+       commerce::mojom::CommerceInternalsHandlerFactory,
+       commerce::CommerceInternalsUI>(map);
+ 
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   RegisterWebUIControllerInterfaceBinder<chrome_urls::mojom::PageHandlerFactory,
+                                          chrome_urls::ChromeUrlsUI>(map);
++#endif
+ 
+   RegisterWebUIControllerInterfaceBinder<
+       data_sharing_internals::mojom::PageHandlerFactory,
+diff --git a/chrome/browser/chrome_browser_interface_binders_webui_parts_desktop.cc b/chrome/browser/chrome_browser_interface_binders_webui_parts_desktop.cc
+--- a/chrome/browser/chrome_browser_interface_binders_webui_parts_desktop.cc
++++ b/chrome/browser/chrome_browser_interface_binders_webui_parts_desktop.cc
+@@ -4,6 +4,7 @@
+ 
+ #include <memory>
+ 
++#include "build/branding_buildflags.h"
+ #include "base/feature_list.h"
+ #include "base/functional/bind.h"
+ #include "chrome/browser/actor/ui/actor_overlay_ui.h"
+@@ -93,10 +94,13 @@
+ #include "chrome/browser/ui/webui/user_education_internals/user_education_internals_ui.h"
+ #include "chrome/browser/ui/webui/web_app_internals/web_app_internals.mojom.h"
+ #include "chrome/browser/ui/webui/web_app_internals/web_app_internals_ui.h"
+-#include "chrome/browser/ui/webui/webui_gallery/webui_gallery_ui.h"
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/ui/webui/webui_toolbar/webui_toolbar_ui.h"
++#endif
+ #include "chrome/browser/ui/webui_browser/webui_browser.h"
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/ui/webui_browser/webui_browser_ui.h"
++#endif
+ #include "chrome/common/chrome_features.h"
+ #include "components/autofill/core/browser/ml_model/logging/autofill_ml_internals.mojom.h"
+ #include "components/browser_apis/bookmarks/bookmarks_api.mojom.h"
+@@ -149,6 +153,7 @@
+ #include "chrome/browser/ui/webui/app_home/app_home.mojom.h"
+ #include "chrome/browser/ui/webui/app_home/app_home_ui.h"
+ #include "chrome/browser/ui/webui/app_settings/web_app_settings_ui.h"
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ // The intro mojom targets exist on ChromeOS but these headers are only
+ // compiled on Win/Mac/Linux; gn check is static, so suppress it on ChromeOS.
+ #include "chrome/browser/ui/webui/intro/finish_or_continue.mojom.h"  // nogncheck
+@@ -157,6 +162,7 @@
+ #include "chrome/browser/ui/webui/intro/sign_in_celebration.mojom.h"  // nogncheck
+ #include "chrome/browser/ui/webui/intro/sign_in_promo.mojom.h"  // nogncheck
+ #include "chrome/browser/ui/webui/intro/welcome.mojom.h"  // nogncheck
++#endif
+ #include "chrome/browser/ui/webui/on_device_translation_internals/on_device_translation_internals_ui.h"
+ #include "chrome/browser/ui/webui/signin/history_sync_optin/history_sync_optin.mojom.h"
+ #include "chrome/browser/ui/webui/signin/history_sync_optin/history_sync_optin_ui.h"
+@@ -164,11 +170,15 @@
+ #include "chrome/browser/ui/webui/signin/profile_picker_ui.h"
+ #include "chrome/browser/ui/webui/updater/updater_ui.h"
+ #include "chrome/browser/ui/webui/updater/updater_ui.mojom.h"
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/ui/webui/whats_new/whats_new_ui.h"
+ #endif
++#endif
+ 
+ #if BUILDFLAG(IS_WIN)
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/ui/webui/default_browser/visual_guided_setter_ui.h"
++#endif
+ #endif
+ 
+ #if BUILDFLAG(IS_MAC)
+@@ -176,7 +186,7 @@
+ #include "chrome/browser/ui/webui/unexportable_keys_internals/unexportable_keys_internals_ui.h"
+ #endif  // BUILDFLAG(IS_MAC)
+ 
+-#if !BUILDFLAG(IS_CHROMEOS)
++#if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/default_browser/default_browser_features.h"
+ #include "chrome/browser/ui/webui/default_browser/default_browser_modal.mojom.h"
+ #include "chrome/browser/ui/webui/default_browser/default_browser_modal_ui.h"
+@@ -186,7 +196,7 @@
+ #include "chrome/browser/ui/webui/new_tab_page/foo/foo.mojom.h"  // nogncheck crbug.com/40147906
+ #endif  // defined(OFFICIAL_BUILD)
+ 
+-#if BUILDFLAG(ENABLE_DICE_SUPPORT)
++#if BUILDFLAG(ENABLE_DICE_SUPPORT) && !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/ui/webui/feature_showcase/feature_showcase_ui.h"
+ #endif
+ 
+@@ -321,7 +331,8 @@
+         HistoryClustersSidePanelUI, NewTabPageUI, BookmarksSidePanelUI>(map);
+   }
+ 
+-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
++#if !BUILDFLAG(HUAZHU_BROWSER) && \
++    (BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX))
+   RegisterWebUIControllerInterfaceBinder<whats_new::mojom::PageHandlerFactory,
+                                          WhatsNewUI>(map);
+ #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
+@@ -331,7 +342,8 @@
+ 
+   RegisterWebUIControllerInterfaceBinder<
+       browser_command::mojom::CommandHandlerFactory,
+-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
++#if !BUILDFLAG(HUAZHU_BROWSER) && \
++    (BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX))
+       WhatsNewUI,
+ #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
+       NewTabPageUI>(map);
+@@ -354,10 +366,9 @@
+       customize_color_scheme_mode::mojom::
+           CustomizeColorSchemeModeHandlerFactory,
+       CustomizeChromeUI
+-#if BUILDFLAG(ENABLE_DICE_SUPPORT)
+-      ,
+-      FeatureShowcaseUI
+-#endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
++#if BUILDFLAG(ENABLE_DICE_SUPPORT) && !BUILDFLAG(HUAZHU_BROWSER)
++      , FeatureShowcaseUI
++#endif
+       >(map);
+ 
+   RegisterWebUIControllerInterfaceBinder<
+@@ -367,10 +378,9 @@
+       ,
+       ProfileCustomizationUI
+ #endif  // !BUILDFLAG(IS_CHROMEOS)
+-#if BUILDFLAG(ENABLE_DICE_SUPPORT)
+-      ,
+-      FeatureShowcaseUI
+-#endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
++#if BUILDFLAG(ENABLE_DICE_SUPPORT) && !BUILDFLAG(HUAZHU_BROWSER)
++      , FeatureShowcaseUI
++#endif
+       >(map);
+ 
+   RegisterWebUIControllerInterfaceBinder<
+@@ -379,10 +389,10 @@
+       HistoryUI, lens::LensOverlayUntrustedUI, lens::LensSidePanelUntrustedUI,
+       ContextualTasksUI, contextual_tasks::ContextualTasksUIPostRearchitecture,
+       OmniboxEverywhereUI, OmniboxPopupUI
+-#if !BUILDFLAG(IS_CHROMEOS)
++#if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(HUAZHU_BROWSER)
+       ,
+       ProfilePickerUI
+-#endif  //! BUILDFLAG(IS_CHROMEOS)
++#endif
+       >(map);
+ 
+   RegisterWebUIControllerInterfaceBinder<
+@@ -482,8 +492,10 @@
+   RegisterWebUIControllerInterfaceBinder<
+       on_device_internals::mojom::PageHandlerFactory,
+       on_device_internals::OnDeviceInternalsUI>(map);
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   RegisterWebUIControllerInterfaceBinder<
+       guest_contents::mojom::GuestContentsHost, WebUIBrowserUI>(map);
++#endif
+ 
+   const bool is_contextual_tasks_enabled =
+       contextual_tasks::IsContextualTasksUIEnabled();
+@@ -530,6 +542,7 @@
+     RegisterWebUIControllerInterfaceBinder<
+         history_sync_optin::mojom::PageHandlerFactory, HistorySyncOptinUI>(map);
+   }
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   RegisterWebUIControllerInterfaceBinder<
+       intro::mojom::SignInCelebrationPageHandlerFactory, IntroUI>(map);
+   RegisterWebUIControllerInterfaceBinder<intro::mojom::IntroPageHandlerFactory,
+@@ -540,6 +553,7 @@
+       intro::mojom::FinishOrContinuePageHandlerFactory, IntroUI>(map);
+   RegisterWebUIControllerInterfaceBinder<
+       intro::mojom::WelcomePageHandlerFactory, IntroUI>(map);
++#endif
+   RegisterWebUIControllerInterfaceBinder<::app_home::mojom::PageHandlerFactory,
+                                          webapps::AppHomeUI>(map);
+ #endif
+@@ -555,7 +569,7 @@
+       UnexportableKeysInternalsUI>(map);
+ #endif  // BUILDFLAG(IS_MAC)
+ 
+-#if !BUILDFLAG(IS_CHROMEOS)
++#if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(HUAZHU_BROWSER)
+   // The DefaultBrowserModalUI is only displayed for modal default browser
+   // prompts. Only expose this Mojo interface when the modal dialog prompt
+   // surface (with or without settings illustration) is enabled. The raw
+@@ -576,7 +590,7 @@
+   }
+ #endif
+ 
+-#if BUILDFLAG(IS_WIN)
++#if BUILDFLAG(IS_WIN) && !BUILDFLAG(HUAZHU_BROWSER)
+   RegisterWebUIControllerInterfaceBinder<
+       visual_guided_setter::mojom::PageHandlerFactory, VisualGuidedSetterUI>(
+       map);
+@@ -636,6 +650,7 @@
+       .Add<help_bubble::mojom::HelpBubbleHandlerFactory>()
+       .Add<settings_search::mojom::SettingsSearchHandlerFactory>();
+ 
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   if (webui_browser::IsWebUIBrowserEnabled()) {
+     registry.ForWebUI<WebUIBrowserUI>()
+         .Add<webui_browser::mojom::PageHandlerFactory>()
+@@ -648,7 +663,9 @@
+         .Add<tabs_api::mojom::TabStripExperimentService>()
+         .Add<tabs_api::mojom::TabStripUIController>();
+   }
+-
++#endif
++
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   if (features::IsWebUIToolbarEnabled()) {
+     registry.ForWebUI<WebUIToolbarUI>()
+         .Add<browser_controls_api::mojom::BrowserControlsService>()
+@@ -656,6 +673,7 @@
+         .Add<help_bubble::mojom::HelpBubbleHandlerFactory>()
+         .Add<searchbox::mojom::PageHandlerFactory>();
+   }
++#endif
+ 
+   // TODO(crbug.com/452983498): Migrate all remaining
+   // RegisterWebUIControllerInterfaceBinder calls to registry.ForWebUI().Add()
+diff --git a/chrome/browser/chrome_browser_interface_binders_webui_parts_features.cc b/chrome/browser/chrome_browser_interface_binders_webui_parts_features.cc
+--- a/chrome/browser/chrome_browser_interface_binders_webui_parts_features.cc
++++ b/chrome/browser/chrome_browser_interface_binders_webui_parts_features.cc
+@@ -4,6 +4,7 @@
+ 
+ #include "base/command_line.h"
+ #include "build/android_buildflags.h"
++#include "build/branding_buildflags.h"
+ #include "build/build_config.h"
+ #include "chrome/browser/chrome_browser_interface_binders_webui_parts.h"
+ #include "chrome/browser/contextual_tasks/contextual_tasks_ui.h"
+@@ -56,12 +57,14 @@
+ #endif
+ 
+ #if BUILDFLAG(ENABLE_DICE_SUPPORT)
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/ui/webui/feature_showcase/default_browser.mojom.h"
+ #include "chrome/browser/ui/webui/feature_showcase/feature_showcase.mojom.h"
+ #include "chrome/browser/ui/webui/feature_showcase/feature_showcase_ui.h"
+ #include "chrome/browser/ui/webui/feature_showcase/gemini.mojom.h"
+ #include "chrome/browser/ui/webui/feature_showcase/google_lens.mojom.h"
+ #include "chrome/browser/ui/webui/feature_showcase/password_manager.mojom.h"
++#endif
+ #include "chrome/browser/ui/webui/history/history_cross_device_signin_promo_handler.h"
+ #include "chrome/browser/ui/webui/history/history_ui.h"
+ #include "chrome/browser/ui/webui/signin/cross_device_signin_qr_bubble/cross_device_signin_qr_bubble.mojom.h"
+@@ -121,6 +124,7 @@
+       history_cross_device_signin_promo::mojom::
+           HistoryCrossDeviceSigninPromoHandler,
+       HistoryUI>(map);
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   RegisterWebUIControllerInterfaceBinder<
+       feature_showcase::mojom::DefaultBrowserPageHandlerFactory,
+       FeatureShowcaseUI>(map);
+@@ -139,6 +143,7 @@
+   RegisterWebUIControllerInterfaceBinder<
+       feature_showcase::mojom::GoogleLensPageHandlerFactory, FeatureShowcaseUI>(
+       map);
++#endif
+ #endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
+ 
+ #if BUILDFLAG(ENABLE_EXTENSIONS)
+diff --git a/chrome/browser/resources/BUILD.gn b/chrome/browser/resources/BUILD.gn
+--- a/chrome/browser/resources/BUILD.gn
++++ b/chrome/browser/resources/BUILD.gn
+@@ -107,12 +107,16 @@
+       "tab_search:resources",
+       "web_app_internals:resources",
+       "webnn_internals:resources",
+-      "webui_browser:resources",
+-      "webui_gallery:resources",
+-      "webui_toolbar:resources",
+       "webui_toolbar_shared:resources",
+-      "whats_new:resources",
+-    ]
++    ]
++    if (!is_huazhu_browser) {
++      public_deps += [
++        "webui_browser:resources",
++        "webui_gallery:resources",
++        "webui_toolbar:resources",
++        "whats_new:resources",
++      ]
++    }
+     if (is_chrome_branded) {
+       public_deps += [
+         ":preinstalled_web_apps_resources",
+@@ -168,7 +172,7 @@
+     ]
+   }
+ 
+-  if (!is_android && !is_chromeos) {
++  if (!is_android && !is_chromeos && !is_huazhu_browser) {
+     public_deps += [
+       "default_browser/default_browser_modal:resources",
+       "signin/profile_picker:resources",
+@@ -178,9 +182,11 @@
+   if (is_win) {
+     public_deps += [
+       "conflicts:resources",
+-      "default_browser/visual_guided_setter:resources",
+       "inline_login:resources",
+     ]
++    if (!is_huazhu_browser) {
++      public_deps += [ "default_browser/visual_guided_setter:resources" ]
++    }
+   }
+ 
+   if (enable_dice_support || is_chromeos) {
+@@ -189,10 +195,11 @@
+ 
+   if (enable_dice_support) {
+     public_deps += [
+-      "feature_showcase:resources",
+-      "intro:resources",
+       "signin/signout_confirmation:resources",
+     ]
++    if (!is_huazhu_browser) {
++      public_deps += [ "feature_showcase:resources", "intro:resources" ]
++    }
+   }
+ 
+   if (enable_extensions_core) {
+@@ -248,8 +255,10 @@
+       "side_panel/reading_list:code_cache_resources",
+       "side_panel/shared:code_cache_resources",
+       "side_panel/tabs_from_other_devices:code_cache_resources",
+-      "webui_toolbar:code_cache_resources",
+-    ]
++    ]
++    if (!is_huazhu_browser) {
++      public_deps += [ "webui_toolbar:code_cache_resources" ]
++    }
+   }
+ }
+ 
+diff --git a/chrome/browser/resources/downloads/BUILD.gn b/chrome/browser/resources/downloads/BUILD.gn
+--- a/chrome/browser/resources/downloads/BUILD.gn
++++ b/chrome/browser/resources/downloads/BUILD.gn
+@@ -2,10 +2,37 @@
+ # Use of this source code is governed by a BSD-style license that can be
+ # found in the LICENSE file.
+ 
++import("//build/config/chrome_build.gni")
+ import("//ui/webui/resources/tools/build_webui.gni")
+ 
+ assert(!is_android)
+ 
++if (is_huazhu_browser) {
++  build_webui("build") {
++    grd_prefix = "downloads"
++
++    static_files = [
++      "huazhu_downloads.html",
++      "library.css",
++    ]
++    ts_files = [
++      "huazhu_downloads_bridge.ts",
++      "library.ts",
++    ]
++    mojo_files_deps =
++        [ "//chrome/browser/ui/webui/downloads:mojo_bindings_ts__generator" ]
++    mojo_files = [ "$root_gen_dir/chrome/browser/ui/webui/downloads/downloads.mojom-webui.ts" ]
++    ts_composite = true
++    ts_deps = [ "//ui/webui/resources/mojo:build_ts" ]
++
++    webui_context_type = "trusted"
++    optimize = optimize_webui
++    if (optimize) {
++      optimize_webui_host = "downloads"
++      optimize_webui_in_files = [ "huazhu_downloads_bridge.js" ]
++    }
++  }
++} else {
+ build_webui("build") {
+   grd_prefix = "downloads"
+ 
+@@ -68,3 +95,4 @@
+     optimize_webui_in_files = [ "downloads.js" ]
+   }
+ }
++}
+diff --git a/chrome/browser/resources/extensions/BUILD.gn b/chrome/browser/resources/extensions/BUILD.gn
+--- a/chrome/browser/resources/extensions/BUILD.gn
++++ b/chrome/browser/resources/extensions/BUILD.gn
+@@ -2,11 +2,36 @@
+ # Use of this source code is governed by a BSD-style license that can be
+ # found in the LICENSE file.
+ 
++import("//build/config/chrome_build.gni")
+ import("//extensions/buildflags/buildflags.gni")
+ import("//ui/webui/resources/tools/build_webui.gni")
+ 
+ assert(enable_extensions_core, "enable extensions check failed")
+ 
++if (is_huazhu_browser) {
++  build_webui("build") {
++    grd_prefix = "extensions"
++
++    static_files = [
++      "extensions.css",
++      "huazhu_extensions.html",
++      "library.css",
++    ]
++    ts_files = [
++      "huazhu_extensions_bridge.ts",
++      "huazhu_extensions_page.ts",
++    ]
++    ts_composite = true
++    ts_deps = [ "//ui/webui/resources/js:build_ts" ]
++
++    webui_context_type = "trusted"
++    optimize = optimize_webui
++    if (optimize) {
++      optimize_webui_host = "extensions"
++      optimize_webui_in_files = [ "huazhu_extensions_bridge.js" ]
++    }
++  }
++} else {
+ build_webui("build") {
+   grd_prefix = "extensions"
+ 
+@@ -160,3 +185,4 @@
+     optimize_webui_in_files = [ "extensions.js" ]
+   }
+ }
++}
+diff --git a/chrome/browser/resources/history/BUILD.gn b/chrome/browser/resources/history/BUILD.gn
+--- a/chrome/browser/resources/history/BUILD.gn
++++ b/chrome/browser/resources/history/BUILD.gn
+@@ -2,12 +2,39 @@
+ # Use of this source code is governed by a BSD-style license that can be
+ # found in the LICENSE file.
+ 
++import("//build/config/chrome_build.gni")
+ import("//extensions/buildflags/buildflags.gni")
+ import("//ui/webui/resources/tools/build_webui.gni")
+ import("//ui/webui/webui_features.gni")
+ 
+ assert(enable_webui_history)
+ 
++if (is_huazhu_browser) {
++  build_webui("build") {
++    grd_prefix = "history"
++
++    static_files = [
++      "huazhu_history.html",
++      "library.css",
++    ]
++    ts_files = [
++      "huazhu_history_bridge.ts",
++      "library.ts",
++    ]
++    ts_composite = true
++    ts_deps = [
++      "//ui/webui/resources/cr_components/history:build_ts",
++      "//ui/webui/resources/mojo:build_ts",
++    ]
++
++    webui_context_type = "trusted"
++    optimize = optimize_webui
++    if (optimize) {
++      optimize_webui_host = "history"
++      optimize_webui_in_files = [ "huazhu_history_bridge.js" ]
++    }
++  }
++} else {
+ build_webui("build") {
+   grd_prefix = "history"
+ 
+@@ -117,3 +144,4 @@
+     optimize_webui_in_files = [ "history.js" ]
+   }
+ }
++}
+diff --git a/chrome/browser/resources/new_tab_page_incognito_guest/incognito_tab.css b/chrome/browser/resources/new_tab_page_incognito_guest/incognito_tab.css
+--- a/chrome/browser/resources/new_tab_page_incognito_guest/incognito_tab.css
++++ b/chrome/browser/resources/new_tab_page_incognito_guest/incognito_tab.css
+@@ -1,324 +1,8 @@
+-/* Copyright 2017 The Chromium Authors
+- * Use of this source code is governed by a BSD-style license that can be
+- * found in the LICENSE file. */
+-
+-body {
+-  -webkit-font-smoothing: antialiased;
+-  font-size: 100%;
+-  margin: 0;
+-}
+-
+-[hidden] {
+-  display: none !important;
+-}
+-
+-/** Typography -------------------------------------------------------------- */
+-
+-.content {
+-  color: rgb(232, 234, 237);  /* --google-grey-200 */
+-  font-size: calc(100% - 2px);
+-  line-height: calc(100% + 6px);
+-  min-width: 240px;
+-}
+-
+-h1 {
+-  font-size: calc(100% + 8px);
+-  font-weight: 400;
+-  line-height: calc(100% + 8px);
+-}
+-
+-em {
+-  color: white;
+-  font-style: normal;
+-}
+-
+-/* Small font on small screens. */
+-@media (max-width: 240px),
+-       (max-height: 320px) {
+-  .content {
+-    font-size: calc(100% - 4px);
+-    line-height: calc(100% + 6px);
+-  }
+-
+-  h1 {
+-    font-size: calc(100% + 4px);
+-    line-height: calc(100% + 4px);
+-  }
+-}
+-
+-/** Icon -------------------------------------------------------------------- */
+-
+-.icon {
+-  content: url(../../../../ui/webui/resources/images/incognito_splash.svg);
+-  height: 120px;
+-  width: 120px;
+-}
+-
+-/* Medium-sized icon on medium-sized screens. */
+-@media (max-height: 480px),
+-       (max-width: 720px) {
+-  .icon {
+-    height: 72px;
+-    width: 72px;
+-  }
+-}
+-
+-/* Very small icon on very small screens. */
+-@media (max-width: 720px) {
+-  @media (max-width: 240px),
+-         (max-height: 480px) {
+-    .icon {
+-      height: 48px;
+-      width: 48px;
+-    }
+-  }
+-}
+-
+-/** The "Learn more" link --------------------------------------------------- */
+-
+-/* By default, we only show the inline "Learn more" link. */
+-.content > .learn-more-button {
+-  display: none;
+-}
+-
+-/* On narrow screens, we show the standalone "Learn more" link. */
+-@media (max-width: 720px) {
+-  #subtitle > .learn-more-button {
+-    display: none;
+-  }
+-
+-  .content > .learn-more-button {
+-    display: inline;
+-  }
+-}
+-
+-/** Cookie Controls --------------------------------------------------------- */
+-
+-#cookie-controls {
+-  align-items: center;
+-  background-color: rgb(40, 40, 40); /* var(--neutral-container) */
+-  border-radius: 4px;
+-  box-sizing: border-box;
+-  display: flex;
+-  padding: 12px 20px;
+-}
+-
+-#cookie-controls-description {
+-  flex: 1;
+-  padding-inline-end: 12px;
+-}
+-
+-#cookie-controls-description em {
+-  display: block;
+-}
+-
+-#cookie-controls-header {
+-  display: block;
+-  line-height: 20px;
+-  margin: 4px 0 8px 0;
+-}
+-
+-#cookie-controls-header svg {
+-  fill: rgba(234, 240, 249, 1);
+-  height: 20px;
+-  margin-right: 8px;
+-  vertical-align: top;
+-  width: 20px;
+-}
+-
+-#cookie-controls-header em {
+-  display: inline-block;
+-  font-weight: 500;
+-}
+-
+-.learn-more-button,
+-#cookie-controls-description a {
+-  color: rgb(138, 180, 248);
+-}
+-
+-/** Layout ------------------------------------------------------------------ */
+-
+-/* Align the content, icon, and title to to the center. */
+-.content {
+-  margin-inline-end: auto;
+-  margin-inline-start: auto;
+-  max-width: 600px;
+-}
+-
+-.icon {
+-  margin-inline-end: auto;
+-  margin-inline-start: auto;
+-}
+-
+-h1 {
+-  text-align: center;
+-}
+-
+-/* Align the two columns of bulletpoints next to each other. */
+-#bulletpoints-wrapper {
+-  display: flex;
+-  flex-wrap: wrap;
+-  justify-content: space-between;
+-}
+-
+-.bulletpoints {
+-  flex-basis: 285px;  /* (600px - 30px) / 2. */
+-  flex-grow: 1;
+-  flex-shrink: 0;
+-}
+-
+-.bulletpoints.first {
+-  margin-inline-end: 30px;
+-}
+-
+-/* On narrow screens, align everything to the left. */
+-@media (max-width: 720px) {
+-  .content {
+-    max-width: 600px !important;  /* must override the rule set by JS which
+-                                   * is only valid for width > 720px cases. */
+-    text-align: start;
+-  }
+-
+-  .icon {
+-    margin-inline-start: 0;
+-  }
+-
+-  h1 {
+-    text-align: start;
+-  }
+-}
+-
+-/** Paddings and margins ---------------------------------------------------- */
+-
+-.bulletpoints ul {
+-  margin: 4px 0 0;
+-  padding-inline-start: 16px;
+-}
+-
+-/* Wide screens. */
+-@media (min-width: 720px) {
+-  .icon,
+-  h1,
+-  #subtitle,
+-  .learn-more-button {
+-    margin-top: 1.5rem;
+-  }
+-
+-  .icon,
+-  h1,
+-  #subtitle,
+-  .bulletpoints,
+-  #cookie-controls {
+-    margin-bottom: 1.5rem;
+-  }
+-
+-  .content {
+-    margin-top: 40px;
+-    min-width: 240px;
+-    padding: 8px 48px 24px;
+-  }
+-
+-  /* Snap the content box to the whole height on short screens. */
+-  @media (max-height: 480px) {
+-    html,
+-    body,
+-    .content {
+-      height: 100%;
+-    }
+-
+-    .content {
+-      margin-bottom: 0;
+-      margin-top: 0;
+-      padding-bottom: 0;
+-      padding-top: 0;
+-    }
+-
+-    .icon {
+-      margin-top: 0;
+-      padding-top: 32px;  /* Define the top offset through the icon's padding,
+-                           * otherwise the screen height would be 100% + 32px */
+-    }
+-  }
+-
+-  /* Smaller vertical margins on very short screens. */
+-  @media (max-height: 320px) {
+-    h1,
+-    #subtitle {
+-      margin-bottom: 16px;
+-      margin-top: 16px;
+-    }
+-
+-    .learn-more-button,
+-    .bulletpoints,
+-    .icon,
+-    #cookie-controls {
+-      margin-bottom: 16px;
+-    }
+-  }
+-}
+-
+-/* Narrow screens */
+-@media (max-width: 720px) {
+-  .content {
+-    min-width: 176px;
+-    padding: 72px 32px;
+-  }
+-
+-  .icon,
+-  h1,
+-  #subtitle {
+-    margin-bottom: 1.5rem;
+-    margin-top: 1.5rem;
+-  }
+-
+-  .bulletpoints,
+-  .learn-more-button,
+-  #cookie-controls {
+-    margin-bottom: 1.5rem;
+-  }
+-
+-  /* Smaller offsets on smaller screens. */
+-  @media (max-height: 600px) {
+-    .content {
+-      padding-top: 48px;
+-    }
+-
+-    .icon,
+-    h1,
+-    #subtitle {
+-      margin-bottom: 1rem;
+-      margin-top: 1rem;
+-    }
+-
+-    .bulletpoints,
+-    .learn-more-button,
+-    #cookie-controls {
+-      margin-bottom: 1rem;
+-    }
+-  }
+-
+-  /* Small top offset on very small screens. */
+-  @media (max-height: 480px) {
+-    .content {
+-      padding-top: 32px;
+-    }
+-  }
+-
+-  /* Undo the first and last elements margins. */
+-  .icon {
+-    margin-top: 0;
+-  }
+-
+-  .learn-more-button {
+-    margin-bottom: 0;
+-  }
+-}
+-
+-/* Very narrow screens. */
+-@media (max-width: 240px) {
+-  .content {
+-    min-width: 192px;
+-    padding-inline-end: 24px;
+-    padding-inline-start: 24px;
+-  }
+-}
++html, body { color-scheme: dark; background: #16191f; color: #f1f4fa; }
++body { margin: 0; font: 15px/1.8 "Microsoft YaHei UI", sans-serif; }
++main { max-width: 540px; margin: clamp(42px,16vh,190px) auto 48px; padding: 0 28px; }
++svg { color: #a9c9ff; }
++h1 { font-size: 30px; font-weight: 500; margin: 16px 0 10px; }
++h2 { font-size: 16px; font-weight: 500; margin: 20px 0 4px; }
++p { margin: 0; color: #bfc7d3; }
++section { margin-top: 28px; border-top: 1px solid #383e48; }
+diff --git a/chrome/browser/resources/new_tab_page_incognito_guest/incognito_tab.html b/chrome/browser/resources/new_tab_page_incognito_guest/incognito_tab.html
+--- a/chrome/browser/resources/new_tab_page_incognito_guest/incognito_tab.html
++++ b/chrome/browser/resources/new_tab_page_incognito_guest/incognito_tab.html
+@@ -19,33 +19,14 @@
+ <link rel="stylesheet" href="incognito_tab.css">
+ </head>
+ <body>
+-<div class="content">
+-  <div class="icon" role="presentation" alt=""></div>
+-  <h1>$i18n{incognitoTabHeading}</h1>
+-  <p id="subtitle">
+-    <span>$i18n{incognitoTabDescription}</span>
+-    <a class="learn-more-button"
+-        href="$i18n{learnMoreLink}"
+-        aria-label="$i18nPolymer{learnMoreA11yLabel}">$i18n{learnMore}</a>
+-  </p>
+-  <div id="bulletpoints-wrapper">
+-    <div class="bulletpoints first">$i18nRaw{incognitoTabFeatures}</div>
+-    <div class="bulletpoints">$i18nRaw{incognitoTabWarning}</div>
+-  </div>
+-  <div id="cookie-controls">
+-    <div id="cookie-controls-description">
+-      <div id="cookie-controls-header">
+-        <svg viewBox="0 -960 960 960" aria-hidden="true">
+-          <path d="m637-425-62-62q4-38-23-65.5T487-576l-62-62q13-5 27-7.5t28-2.5q70 0 119 49t49 119q0 14-2.5 28t-8.5 27Zm133 133-52-52q36-28 65.5-61.5T833-480q-49-101-144.5-158.5T480-696q-26 0-51 3t-49 10l-58-58q38-15 77.5-21t80.5-6q143 0 261.5 77.5T912-480q-22 57-58.5 103.5T770-292Zm-2 202L638-220q-38 14-77.5 21t-80.5 7q-143 0-261.5-77.5T48-480q22-57 58-104t84-85L90-769l51-51 678 679-51 51ZM241-617q-35 28-65 61.5T127-480q49 101 144.5 158.5T480-264q26 0 51-3.5t50-9.5l-45-45q-14 5-28 7.5t-28 2.5q-70 0-119-49t-49-119q0-14 3.5-28t6.5-28l-81-81Zm287 89Zm-96 96Z"/>
+-        </svg>
+-        <em>$i18n{cookieControlsTitle}</em>
+-      </div>
+-      <span>$i18nRaw{cookieControlsDescription}</span>
+-    </div>
+-  </div>
+-  <a class="learn-more-button" href="$i18n{learnMoreLink}"
+-      aria-label="$i18nPolymer{learnMoreA11yLabel}">$i18n{learnMore}</a>
+-</div>
++<main>
++<svg width="58" height="58" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true">
++<path d="M24 4 7 10v12q0 14 17 22 17-8 17-22V10Z"/><path d="M16 22a8 8 0 0 1 16 0m-16 0a8 8 0 0 0 16 0"/><circle cx="24" cy="22" r="2"/></svg>
++<h1>无痕浏览</h1>
++<p>无痕窗口不会沿用普通窗口的登录状态，也不会把访问的网页写入本机浏览历史。关闭所有无痕窗口后，本次使用的 Cookie 和网站数据会被清除。</p>
++<section><h2>哪些内容会保留？</h2><p>下载的文件和添加的书签会保留在设备上。如果你在无痕窗口中登录了网站，该网站仍可将活动记录在你的账号下。</p>
++<h2>无痕浏览能隐藏网络活动吗？</h2><p>不能。你访问的网站仍能看到你的请求。网络管理员和网络服务提供商也可能看到你连接了哪些网站。</p></section>
++</main>
+ <script type="module" src="incognito_tab.js"></script>
+ <!-- Lazy-load cr_elements to avoid performance penalty introduced by loading Polymer -->
+ <script type="module" src="chrome://resources/cr_elements/cr_toggle/cr_toggle.js" async></script>
+diff --git a/chrome/browser/resources/new_tab_page_third_party/BUILD.gn b/chrome/browser/resources/new_tab_page_third_party/BUILD.gn
+--- a/chrome/browser/resources/new_tab_page_third_party/BUILD.gn
++++ b/chrome/browser/resources/new_tab_page_third_party/BUILD.gn
+@@ -2,6 +2,7 @@
+ # Use of this source code is governed by a BSD-style license that can be
+ # found in the LICENSE file.
+ 
++import("//build/config/chrome_build.gni")
+ import("//ui/webui/resources/tools/build_webui.gni")
+ import("//ui/webui/webui_features.gni")
+ 
+@@ -9,8 +10,15 @@
+ 
+ build_webui("build") {
+   grd_prefix = "new_tab_page_third_party"
+-  static_files = [ "new_tab_page_third_party.html" ]
+-  ts_files = [ "new_tab_page_third_party.ts" ]
++  if (is_huazhu_browser) {
++    static_files = [
++      "huazhu_new_tab.html",
++    ]
++    ts_files = [ "huazhu_new_tab.ts" ]
++  } else {
++    static_files = [ "new_tab_page_third_party.html" ]
++    ts_files = [ "new_tab_page_third_party.ts" ]
++  }
+ 
+   mojo_files_deps = [ "//chrome/browser/ui/webui/new_tab_page_third_party:mojo_bindings_ts__generator" ]
+   mojo_files = [ "$root_gen_dir/chrome/browser/ui/webui/new_tab_page_third_party/new_tab_page_third_party.mojom-webui.ts" ]
+diff --git a/chrome/browser/resources/settings/BUILD.gn b/chrome/browser/resources/settings/BUILD.gn
+--- a/chrome/browser/resources/settings/BUILD.gn
++++ b/chrome/browser/resources/settings/BUILD.gn
+@@ -2,12 +2,36 @@
+ # Use of this source code is governed by a BSD-style license that can be
+ # found in the LICENSE file.
+ 
++import("//build/config/chrome_build.gni")
+ import("//chrome/common/features.gni")
+ import("//crypto/features.gni")
+ import("//ui/webui/resources/tools/build_webui.gni")
+ 
+ assert(!is_android, "Android does not use these settings")
+ 
++if (is_huazhu_browser) {
++  build_webui("build") {
++    grd_prefix = "settings"
++
++    static_files = [
++      "huazhu_settings.html",
++      "library.css",
++    ]
++    ts_files = [
++      "huazhu_settings_bridge.ts",
++      "huazhu_settings_page.ts",
++    ]
++    ts_composite = true
++    ts_deps = [ "//ui/webui/resources/js:build_ts" ]
++
++    webui_context_type = "trusted"
++    optimize = optimize_webui
++    if (optimize) {
++      optimize_webui_host = "settings"
++      optimize_webui_in_files = [ "huazhu_settings_bridge.js" ]
++    }
++  }
++} else {
+ build_webui("build") {
+   grd_prefix = "settings"
+ 
+@@ -804,3 +828,4 @@
+               root_build_dir) ]
+   }
+ }
++}
+diff --git a/chrome/browser/search/BUILD.gn b/chrome/browser/search/BUILD.gn
+--- a/chrome/browser/search/BUILD.gn
++++ b/chrome/browser/search/BUILD.gn
+@@ -17,6 +17,7 @@
+   public_deps = []
+   deps = [
+     "//base",
++    "//build:branding_buildflags",
+     "//build:android_buildflags",
+     "//chrome/browser/ntp_tiles",
+     "//chrome/browser/profiles:profile",
+diff --git a/chrome/browser/search/search.cc b/chrome/browser/search/search.cc
+--- a/chrome/browser/search/search.cc
++++ b/chrome/browser/search/search.cc
+@@ -13,6 +13,7 @@
+ #include "base/feature_list.h"
+ #include "base/metrics/histogram_macros.h"
+ #include "build/build_config.h"
++#include "build/branding_buildflags.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/search_engines/template_url_service_factory.h"
+ #include "chrome/browser/search_engines/ui_thread_search_terms_data.h"
+@@ -195,10 +196,11 @@
+       }
+     }
+ #else
+-    const GURL local_url(default_is_google
++    const bool use_google_page = default_is_google && !BUILDFLAG(HUAZHU_BROWSER);
++    const GURL local_url(use_google_page
+                              ? chrome::ChromeUINewTabPageURLAsGURL()
+                              : GURL(chrome::kChromeUINewTabPageThirdPartyURL));
+-    if (default_is_google) {
++    if (default_is_google || BUILDFLAG(HUAZHU_BROWSER)) {
+       return NewTabURLDetails(local_url, NEW_TAB_URL_VALID);
+     }
+ #endif
+@@ -412,8 +414,11 @@
+     return false;
+   }
+ 
+-  if (!(url->SchemeIs(content::kChromeUIScheme) &&
+-        url->host() == chrome::kChromeUINewTabHost)) {
++  bool is_new_tab = url->host() == chrome::kChromeUINewTabHost;
++#if BUILDFLAG(HUAZHU_BROWSER)
++  is_new_tab |= url->host() == chrome::kChromeUINewTabPageHost;
++#endif
++  if (!url->SchemeIs(content::kChromeUIScheme) || !is_new_tab) {
+     return false;
+   }
+ 
+diff --git a/chrome/browser/ui/views/location_bar/webui_content_setting_image_control.cc b/chrome/browser/ui/views/location_bar/webui_content_setting_image_control.cc
+--- a/chrome/browser/ui/views/location_bar/webui_content_setting_image_control.cc
++++ b/chrome/browser/ui/views/location_bar/webui_content_setting_image_control.cc
+@@ -87,36 +87,8 @@
+ 
+ bool WebUIContentSettingImageControl::UpdatePermissionDashboard(
+     PermissionDashboardController* permission_dashboard_controller) {
+-  if (!permission_dashboard_controller) {
+-    return false;
+-  }
+-
+-  bool permission_dashboard_changed = false;
+-  bool dashboard_updated = false;
+-
+-  // Prioritize Media Stream (kMediaStream) over Sensors (kSensors) by selecting
+-  // the first visible model, matching `LocationBarView`.
+-  if (ContentSettingImageModel::IsLeftHandSideIndicatorEnabled(
+-          ImageType::kMediaStream)) {
+-    if (ContentSettingImageModel* media_stream_model =
+-            GetModel(ImageType::kMediaStream)) {
+-      permission_dashboard_changed |=
+-          permission_dashboard_controller->Update(media_stream_model);
+-      dashboard_updated = media_stream_model->is_visible();
+-    }
+-  }
+-
+-  if (!dashboard_updated &&
+-      ContentSettingImageModel::IsLeftHandSideIndicatorEnabled(
+-          ImageType::kSensors)) {
+-    if (ContentSettingImageModel* sensors_model =
+-            GetModel(ImageType::kSensors)) {
+-      permission_dashboard_changed |=
+-          permission_dashboard_controller->Update(sensors_model);
+-    }
+-  }
+-
+-  return permission_dashboard_changed;
++  return permission_dashboard_controller &&
++         permission_dashboard_controller->UpdateIndicators(models_);
+ }
+ 
+ std::vector<toolbar_ui_api::mojom::ContentSettingImageStatePtr>
+diff --git a/chrome/browser/ui/webui/BUILD.gn b/chrome/browser/ui/webui/BUILD.gn
+--- a/chrome/browser/ui/webui/BUILD.gn
++++ b/chrome/browser/ui/webui/BUILD.gn
+@@ -2,6 +2,7 @@
+ # Use of this source code is governed by a BSD-style license that can be
+ # found in the LICENSE file.
+ 
++import("//build/config/chrome_build.gni")
+ import("//chrome/common/features.gni")
+ import("//chrome/test/include_js_tests.gni")
+ import("//chromeos/dbus/config/use_real_dbus_clients.gni")
+@@ -55,7 +56,6 @@
+     "//chrome/browser/ui/webui/actor_internals",
+     "//chrome/browser/ui/webui/autofill_and_password_manager_internals",
+     "//chrome/browser/ui/webui/bluetooth_internals",
+-    "//chrome/browser/ui/webui/chrome_urls",
+     "//chrome/browser/ui/webui/commerce:commerce_internals_ui_config",
+     "//chrome/browser/ui/webui/components",
+     "//chrome/browser/ui/webui/connectors_internals",
+@@ -99,6 +99,9 @@
+     "//ui/webui:buildflags",
+   ]
+ 
++  if (!is_huazhu_browser) {
++    deps += [ "//chrome/browser/ui/webui/chrome_urls" ]
++  }
+   if (is_win || is_chromeos) {
+     deps += [ "//chrome/browser/ui/webui/signin:inline_login" ]
+   }
+@@ -152,11 +155,11 @@
+     ]
+ 
+     if (!is_chromeos) {
+-      deps += [
+-        "//chrome/browser/ui/webui/app_home",
+-        "//chrome/browser/ui/webui/default_browser:default_browser_modal",
+-      ]
+-      if (is_win) {
++      deps += [ "//chrome/browser/ui/webui/app_home" ]
++      if (!is_huazhu_browser) {
++        deps += [ "//chrome/browser/ui/webui/default_browser:default_browser_modal" ]
++      }
++      if (is_win && !is_huazhu_browser) {
+         deps +=
+             [ "//chrome/browser/ui/webui/default_browser:visual_guided_setter" ]
+       }
+@@ -212,10 +215,10 @@
+   }
+ 
+   if (enable_dice_support) {
+-    deps += [
+-      "//chrome/browser/ui/webui/feature_showcase",
+-      "//chrome/browser/ui/webui/signin/signout_confirmation",
+-    ]
++    deps += [ "//chrome/browser/ui/webui/signin/signout_confirmation" ]
++    if (!is_huazhu_browser) {
++      deps += [ "//chrome/browser/ui/webui/feature_showcase" ]
++    }
+   }
+ 
+   if (enable_session_service) {
+@@ -279,8 +282,10 @@
+       "//chrome/browser/ui/webui/support_tool",
+       "//chrome/browser/ui/webui/system",
+       "//chrome/browser/ui/webui/user_education_internals",
+-      "//chrome/browser/ui/webui/webui_gallery",
+-    ]
++    ]
++    if (!is_huazhu_browser) {
++      deps += [ "//chrome/browser/ui/webui/webui_gallery" ]
++    }
+   }
+ 
+   if (is_win || is_mac || is_linux || is_chromeos || is_desktop_android) {
+@@ -291,7 +296,7 @@
+     deps += [ "//chrome/browser/ui/webui/signin:batch_upload" ]
+   }
+ 
+-  if (!is_chromeos && !is_android) {
++  if (!is_chromeos && !is_android && !is_huazhu_browser) {
+     deps += [ "//chrome/browser/ui/webui/intro" ]
+   }
+ 
+diff --git a/chrome/browser/ui/webui/about/BUILD.gn b/chrome/browser/ui/webui/about/BUILD.gn
+--- a/chrome/browser/ui/webui/about/BUILD.gn
++++ b/chrome/browser/ui/webui/about/BUILD.gn
+@@ -27,7 +27,6 @@
+     "//chrome/browser:browser_process_platform_part",
+     "//chrome/browser:flags",
+     "//chrome/browser/profiles:profile",
+-    "//chrome/browser/ui/webui/chrome_urls",
+     "//components/language/core/common",
+     "//components/resources:components_resources",
+     "//components/webui/about",
+diff --git a/chrome/browser/ui/webui/about/about_ui.cc b/chrome/browser/ui/webui/about/about_ui.cc
+--- a/chrome/browser/ui/webui/about/about_ui.cc
++++ b/chrome/browser/ui/webui/about/about_ui.cc
+@@ -38,7 +38,6 @@
+ #include "chrome/browser/about_flags.h"
+ #include "chrome/browser/browser_process.h"
+ #include "chrome/browser/profiles/profile.h"
+-#include "chrome/browser/ui/webui/chrome_urls/chrome_urls_ui.h"
+ #include "chrome/common/chrome_paths.h"
+ #include "chrome/common/url_constants.h"
+ #include "chrome/grit/branded_strings.h"
+diff --git a/chrome/browser/ui/webui/chrome_web_ui_configs.cc b/chrome/browser/ui/webui/chrome_web_ui_configs.cc
+--- a/chrome/browser/ui/webui/chrome_web_ui_configs.cc
++++ b/chrome/browser/ui/webui/chrome_web_ui_configs.cc
+@@ -18,7 +18,9 @@
+ #include "chrome/browser/ui/webui/autofill_and_password_manager_internals/autofill_internals_ui.h"
+ #include "chrome/browser/ui/webui/autofill_and_password_manager_internals/password_manager_internals_ui.h"
+ #include "chrome/browser/ui/webui/bluetooth_internals/bluetooth_internals_ui.h"
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/ui/webui/chrome_urls/chrome_urls_ui.h"
++#endif
+ #include "chrome/browser/ui/webui/commerce/commerce_internals_ui_config.h"
+ #include "chrome/browser/ui/webui/components/components_ui.h"
+ #include "chrome/browser/ui/webui/connectors_internals/connectors_internals_ui.h"
+@@ -31,7 +33,9 @@
+ #include "chrome/browser/ui/webui/download_internals/download_internals_ui.h"
+ #include "chrome/browser/ui/webui/engagement/site_engagement_ui.h"
+ #include "chrome/browser/ui/webui/family_link_user_internals/family_link_user_internals_ui.h"
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/ui/webui/flags/flags_ui.h"
++#endif
+ #include "chrome/browser/ui/webui/gcm_internals_ui.h"
+ #include "chrome/browser/ui/webui/history_clusters/history_clusters_internals_ui_config.h"
+ #include "chrome/browser/ui/webui/internal_debug_pages_disabled/internal_debug_pages_disabled_ui.h"
+@@ -89,8 +93,12 @@
+ #include "chrome/browser/actor/ui/actor_overlay_ui.h"
+ #include "chrome/browser/contextual_cueing/internals/contextual_cueing_internals_ui.h"
+ #include "chrome/browser/ui/tabs/tab_group_home/tab_group_home_ui.h"
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/ui/webui/webui_toolbar/webui_toolbar_ui.h"
++#endif
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/ui/webui_browser/webui_browser_ui.h"
++#endif
+ #if !BUILDFLAG(IS_CHROMEOS)
+ #include "chrome/browser/ui/webui/app_home/app_home_ui.h"
+ #endif  // !BUILDFLAG(IS_CHROMEOS)
+@@ -143,7 +151,9 @@
+ #include "chrome/browser/ui/webui/user_education_internals/user_education_internals_ui.h"
+ #include "chrome/browser/ui/webui/web_app_internals/web_app_internals_ui.h"
+ #include "chrome/browser/ui/webui/webnn_internals/webnn_internals_ui.h"
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/ui/webui/webui_gallery/webui_gallery_ui.h"
++#endif
+ #include "chrome/browser/ui/webui/webui_js_error/webui_js_error_ui.h"
+ #else  // !BUILDFLAG(IS_ANDROID)
+ #include "chrome/browser/ui/webui/chrome_finds_internals/chrome_finds_internals_ui.h"
+@@ -180,7 +190,9 @@
+ 
+ #if BUILDFLAG(IS_WIN)
+ #include "chrome/browser/ui/webui/conflicts/conflicts_ui.h"
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/ui/webui/default_browser/visual_guided_setter_ui.h"
++#endif
+ #endif  // BUILDFLAG(IS_WIN)
+ 
+ #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
+@@ -188,7 +200,9 @@
+ #include "chrome/browser/ui/webui/browser_switch/browser_switch_ui.h"
+ #include "chrome/browser/ui/webui/signin/history_sync_optin/history_sync_optin_ui.h"
+ #include "chrome/browser/ui/webui/updater/updater_ui.h"
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/ui/webui/whats_new/whats_new_ui.h"
++#endif
+ #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
+ 
+ #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || \
+@@ -206,7 +220,9 @@
+ #include "chrome/browser/ui/webui/signin/batch_upload_ui.h"
+ #endif  // BUILDFLAG(ENABLE_DICE_SUPPORT) || BUILDFLAG(IS_CHROMEOS)
+ #if BUILDFLAG(ENABLE_DICE_SUPPORT)
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/ui/webui/feature_showcase/feature_showcase_ui.h"
++#endif
+ #include "chrome/browser/ui/webui/signin/cross_device_signin_qr_bubble_ui.h"
+ #include "chrome/browser/ui/webui/signin/dice_web_signin_intercept_ui.h"
+ #include "chrome/browser/ui/webui/signin/signout_confirmation/signout_confirmation_ui.h"
+@@ -221,8 +237,10 @@
+ #endif
+ 
+ #if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/ui/webui/default_browser/default_browser_modal_ui.h"
+ #include "chrome/browser/ui/webui/intro/intro_ui.h"
++#endif
+ #include "chrome/browser/ui/webui/signin/managed_user_profile_notice_ui.h"
+ #include "chrome/browser/ui/webui/signin/profile_customization_ui.h"
+ #include "chrome/browser/ui/webui/signin/profile_picker_ui.h"
+@@ -275,7 +293,9 @@
+   map.AddWebUIConfig(std::make_unique<BluetoothInternalsUIConfig>());
+   map.AddWebUIConfig(
+       std::make_unique<browser_actuator::BrowserActuatorInternalsUIConfig>());
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   map.AddWebUIConfig(std::make_unique<chrome_urls::ChromeUrlsUIConfig>());
++#endif
+   map.AddWebUIConfig(std::make_unique<chromeos::DeviceLogUIConfig>());
+   map.AddWebUIConfig(std::make_unique<CrashesUIConfig>());
+   map.AddWebUIConfig(std::make_unique<commerce::CommerceInternalsUIConfig>());
+@@ -294,7 +314,9 @@
+   map.AddWebUIConfig(std::make_unique<DataSharingInternalsUIConfig>());
+   map.AddWebUIConfig(std::make_unique<DownloadInternalsUIConfig>());
+   map.AddWebUIConfig(std::make_unique<FamilyLinkUserInternalsUIConfig>());
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   map.AddWebUIConfig(std::make_unique<FlagsUIConfig>());
++#endif
+   map.AddWebUIConfig(std::make_unique<glic::GlicExperimentalOptInUIConfig>());
+   map.AddWebUIConfig(std::make_unique<glic::GlicUIConfig>());
+   map.AddWebUIConfig(std::make_unique<GCMInternalsUIConfig>());
+@@ -337,7 +359,9 @@
+   map.AddWebUIConfig(std::make_unique<WebRtcLogsUIConfig>());
+   map.AddWebUIConfig(std::make_unique<RegionalCapabilitiesInternalsUIConfig>());
+ #if BUILDFLAG(ENABLE_WEBUI_NTP)
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   map.AddWebUIConfig(std::make_unique<NewTabPageUIConfig>());
++#endif
+   map.AddWebUIConfig(std::make_unique<NewTabPageThirdPartyUIConfig>());
+   map.AddWebUIConfig(std::make_unique<CustomizeChromeUIConfig>());
+ #endif  // BUILDFLAG(ENABLE_WEBUI_NTP)
+@@ -420,10 +444,14 @@
+   map.AddWebUIConfig(std::make_unique<WebAppInternalsUIConfig>());
+   map.AddWebUIConfig(std::make_unique<WebNNInternalsUIConfig>());
+   map.AddWebUIConfig(std::make_unique<IndigoInternalsUIConfig>());
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   map.AddWebUIConfig(std::make_unique<WebUIBrowserUIConfig>());
+   map.AddWebUIConfig(std::make_unique<WebuiGalleryUIConfig>());
++#endif
+   map.AddWebUIConfig(std::make_unique<WebUIJsErrorUIConfig>());
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   map.AddWebUIConfig(std::make_unique<WebUIToolbarConfig>());
++#endif
+ #endif  // BUILDFLAG(IS_ANDROID)
+ 
+ #if BUILDFLAG(ENABLE_WEBUI_TABSTRIP_NTB)
+@@ -458,7 +486,9 @@
+ 
+ #if BUILDFLAG(IS_WIN)
+   map.AddWebUIConfig(std::make_unique<ConflictsUIConfig>());
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   map.AddWebUIConfig(std::make_unique<VisualGuidedSetterUIConfig>());
++#endif
+ #endif  // BUILDFLAG(IS_WIN)
+ 
+ #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
+@@ -466,7 +496,9 @@
+   map.AddWebUIConfig(std::make_unique<HistorySyncOptinUIConfig>());
+   map.AddWebUIConfig(std::make_unique<OnDeviceTranslationInternalsUIConfig>());
+   map.AddWebUIConfig(std::make_unique<WebAppSettingsUIConfig>());
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   map.AddWebUIConfig(std::make_unique<WhatsNewUIConfig>());
++#endif
+ #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
+ 
+ #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || \
+@@ -491,7 +523,9 @@
+ #if BUILDFLAG(ENABLE_DICE_SUPPORT)
+   map.AddWebUIConfig(std::make_unique<CrossDeviceSigninQrBubbleUIConfig>());
+   map.AddWebUIConfig(std::make_unique<DiceWebSigninInterceptUIConfig>());
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   map.AddWebUIConfig(std::make_unique<FeatureShowcaseUIConfig>());
++#endif
+   map.AddWebUIConfig(std::make_unique<SignoutConfirmationUIConfig>());
+ #endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
+ 
+@@ -504,9 +538,13 @@
+ #endif
+ 
+ #if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   map.AddWebUIConfig(std::make_unique<DefaultBrowserModalUIConfig>());
++#endif
+   map.AddWebUIConfig(std::make_unique<ManagedUserProfileNoticeUIConfig>());
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   map.AddWebUIConfig(std::make_unique<IntroUIConfig>());
++#endif
+   map.AddWebUIConfig(std::make_unique<ProfileCustomizationUIConfig>());
+   map.AddWebUIConfig(std::make_unique<ProfilePickerUIConfig>());
+   map.AddWebUIConfig(std::make_unique<SigninErrorUIConfig>());
+diff --git a/chrome/browser/ui/webui/chrome_web_ui_controller_factory.cc b/chrome/browser/ui/webui/chrome_web_ui_controller_factory.cc
+--- a/chrome/browser/ui/webui/chrome_web_ui_controller_factory.cc
++++ b/chrome/browser/ui/webui/chrome_web_ui_controller_factory.cc
+@@ -16,6 +16,7 @@
+ #include "base/strings/strcat.h"
+ #include "base/task/single_thread_task_runner.h"
+ #include "build/android_buildflags.h"
++#include "build/branding_buildflags.h"
+ #include "build/build_config.h"
+ #include "chrome/browser/about_flags.h"
+ #include "chrome/browser/buildflags.h"
+@@ -24,7 +25,9 @@
+ #include "chrome/browser/ui/webui/components/components_ui.h"
+ #include "chrome/browser/ui/webui/crashes/crashes_ui.h"
+ #include "chrome/browser/ui/webui/download_internals/download_internals_ui.h"
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/ui/webui/flags/flags_ui.h"
++#endif
+ #include "chrome/browser/ui/webui/version/version_ui.h"
+ #include "chrome/common/buildflags.h"
+ #include "chrome/common/pref_names.h"
+@@ -128,7 +131,8 @@
+ #include "chrome/browser/ui/webui/sandbox/sandbox_internals_ui.h"
+ #endif
+ 
+-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
++#if !BUILDFLAG(HUAZHU_BROWSER) && \
++    (BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX))
+ #include "chrome/browser/ui/webui/whats_new/whats_new_ui.h"
+ #endif
+ 
+@@ -398,9 +402,11 @@
+     return CrashesUI::GetFaviconResourceBytes(scale_factor);
+   }
+ 
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   if (page_url.host() == chrome::kChromeUIFlagsHost) {
+     return FlagsUI::GetFaviconResourceBytes(scale_factor);
+   }
++#endif
+ 
+   if (page_url.host() == chrome::kChromeUIVersionHost) {
+     return VersionUI::GetFaviconResourceBytes(scale_factor);
+@@ -448,7 +454,8 @@
+     return NewTabPageUI::GetFaviconResourceBytes(scale_factor);
+   }
+ 
+-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
++#if !BUILDFLAG(HUAZHU_BROWSER) && \
++    (BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX))
+   if (page_url.host() == chrome::kChromeUIWhatsNewHost) {
+     return WhatsNewUI::GetFaviconResourceBytes(scale_factor);
+   }
+diff --git a/chrome/browser/ui/webui/cr_components/history/BUILD.gn b/chrome/browser/ui/webui/cr_components/history/BUILD.gn
+--- a/chrome/browser/ui/webui/cr_components/history/BUILD.gn
++++ b/chrome/browser/ui/webui/cr_components/history/BUILD.gn
+@@ -7,6 +7,7 @@
+   public = [ "history_util.h" ]
+   deps = [
+     "//base",
++    "//build:branding_buildflags",
+     "//chrome/app:branded_strings",
+     "//chrome/app:generated_resources_grit",
+     "//chrome/app/resources:locale_settings",
+diff --git a/chrome/browser/ui/webui/cr_components/history/history_util.cc b/chrome/browser/ui/webui/cr_components/history/history_util.cc
+--- a/chrome/browser/ui/webui/cr_components/history/history_util.cc
++++ b/chrome/browser/ui/webui/cr_components/history/history_util.cc
+@@ -4,6 +4,7 @@
+ 
+ #include "chrome/browser/ui/webui/cr_components/history/history_util.h"
+ 
++#include "build/branding_buildflags.h"
+ #include "chrome/browser/history_embeddings/history_embeddings_utils.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/signin/identity_manager_factory.h"
+@@ -153,8 +154,12 @@
+   };
+   source->AddLocalizedStrings(kHistoryEmbeddingsStrings);
+ 
+-  webui::SetupWebUIDataSource(source, kHistoryResources,
+-                              IDR_HISTORY_HISTORY_HTML);
++#if BUILDFLAG(HUAZHU_BROWSER)
++  constexpr int kDocument = IDR_HISTORY_HUAZHU_HISTORY_HTML;
++#else
++  constexpr int kDocument = IDR_HISTORY_HISTORY_HTML;
++#endif
++  webui::SetupWebUIDataSource(source, kHistoryResources, kDocument);
+ 
+   content::URLDataSource::Add(
+       profile, std::make_unique<FaviconSource>(
+diff --git a/chrome/browser/ui/webui/downloads/downloads_ui.cc b/chrome/browser/ui/webui/downloads/downloads_ui.cc
+--- a/chrome/browser/ui/webui/downloads/downloads_ui.cc
++++ b/chrome/browser/ui/webui/downloads/downloads_ui.cc
+@@ -3,6 +3,7 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/ui/webui/downloads/downloads_ui.h"
++#include "build/branding_buildflags.h"
+ 
+ #include <memory>
+ #include <utility>
+@@ -65,7 +66,12 @@
+   content::WebUIDataSource* source = content::WebUIDataSource::CreateAndAdd(
+       profile, chrome::kChromeUIDownloadsHost);
+   webui::SetupWebUIDataSource(source, kDownloadsResources,
++#if BUILDFLAG(HUAZHU_BROWSER)
++                              IDR_DOWNLOADS_HUAZHU_DOWNLOADS_HTML);
++  source->AddResourcePath("downloads.html", IDR_DOWNLOADS_HUAZHU_DOWNLOADS_HTML);
++#else
+                               IDR_DOWNLOADS_DOWNLOADS_HTML);
++#endif
+ 
+   bool requests_ap_verdicts =
+       safe_browsing::AdvancedProtectionStatusManagerFactory::GetForProfile(
+diff --git a/chrome/browser/ui/webui/extensions/extensions_ui.cc b/chrome/browser/ui/webui/extensions/extensions_ui.cc
+--- a/chrome/browser/ui/webui/extensions/extensions_ui.cc
++++ b/chrome/browser/ui/webui/extensions/extensions_ui.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/ui/webui/extensions/extensions_ui.h"
++
++#include "build/branding_buildflags.h"
+ 
+ #include <memory>
+ #include <optional>
+@@ -89,7 +91,12 @@
+   content::WebUIDataSource* source = content::WebUIDataSource::CreateAndAdd(
+       profile, chrome::kChromeUIExtensionsHost);
+   webui::SetupWebUIDataSource(source, kExtensionsResources,
++#if BUILDFLAG(HUAZHU_BROWSER)
++                              IDR_EXTENSIONS_HUAZHU_EXTENSIONS_HTML);
++  source->AddResourcePath("extensions.html", IDR_EXTENSIONS_HUAZHU_EXTENSIONS_HTML);
++#else
+                               IDR_EXTENSIONS_EXTENSIONS_HTML);
++#endif
+ 
+   static constexpr webui::LocalizedString kLocalizedStrings[] = {
+       // Add common strings.
+diff --git a/chrome/browser/ui/webui/flags/BUILD.gn b/chrome/browser/ui/webui/flags/BUILD.gn
+--- a/chrome/browser/ui/webui/flags/BUILD.gn
++++ b/chrome/browser/ui/webui/flags/BUILD.gn
+@@ -2,63 +2,74 @@
+ # Use of this source code is governed by a BSD-style license that can be
+ # found in the LICENSE file.
+ 
+-source_set("flags") {
+-  sources = [
+-    "flags_ui.cc",
+-    "flags_ui.h",
+-    "flags_ui_handler.cc",
+-    "flags_ui_handler.h",
+-  ]
+-  public_deps = [
+-    "//chrome/common",
+-    "//content/public/browser",
+-  ]
+-  deps = [
+-    "//base",
+-    "//chrome/browser:browser_process",
+-    "//chrome/browser:flags",
+-    "//chrome/browser/infobars",
+-    "//chrome/browser/lifetime",
+-    "//chrome/browser/profiles:profile",
+-    "//chrome/browser/ui:ui_features",
+-    "//components/infobars/content",
+-    "//components/infobars/core",
+-    "//components/pref_registry",
+-    "//components/prefs",
+-    "//components/resources",
+-    "//components/strings",
+-    "//components/vector_icons",
+-    "//components/version_info:channel",
+-    "//components/webui/flags",
+-    "//components/webui/flags/resources",
+-    "//ui/base",
+-    "//ui/webui",
+-    "//ui/webui/resources",
+-  ]
+-  if (is_chromeos) {
+-    deps += [
+-      "//ash/constants",
+-      "//chrome/browser/ash/login/session",
+-      "//chrome/browser/ash/profiles",
+-      "//chrome/browser/ash/settings",
+-      "//chromeos/ash/components/settings",
+-      "//components/account_id",
+-      "//components/tabs:public",
+-      "//components/user_manager",
++import("//chrome/common/features.gni")
++
++if (is_huazhu_browser) {
++  group("flags") {
++  }
++
++  group("unit_tests") {
++    testonly = true
++  }
++} else {
++  source_set("flags") {
++    sources = [
++      "flags_ui.cc",
++      "flags_ui.h",
++      "flags_ui_handler.cc",
++      "flags_ui_handler.h",
++    ]
++    public_deps = [
++      "//chrome/common",
++      "//content/public/browser",
++    ]
++    deps = [
++      "//base",
++      "//chrome/browser:browser_process",
++      "//chrome/browser:flags",
++      "//chrome/browser/infobars",
++      "//chrome/browser/lifetime",
++      "//chrome/browser/profiles:profile",
++      "//chrome/browser/ui:ui_features",
++      "//components/infobars/content",
++      "//components/infobars/core",
++      "//components/pref_registry",
++      "//components/prefs",
++      "//components/resources",
++      "//components/strings",
++      "//components/vector_icons",
++      "//components/version_info:channel",
++      "//components/webui/flags",
++      "//components/webui/flags/resources",
++      "//ui/base",
++      "//ui/webui",
++      "//ui/webui/resources",
++    ]
++    if (is_chromeos) {
++      deps += [
++        "//ash/constants",
++        "//chrome/browser/ash/login/session",
++        "//chrome/browser/ash/profiles",
++        "//chrome/browser/ash/settings",
++        "//chromeos/ash/components/settings",
++        "//components/account_id",
++        "//components/tabs:public",
++        "//components/user_manager",
++      ]
++    }
++  }
++
++  source_set("unit_tests") {
++    testonly = true
++    sources = [ "flags_ui_handler_unittest.cc" ]
++    deps = [
++      ":flags",
++      "//base/test:test_support",
++      "//chrome/browser/ui:ui_features",
++      "//components/webui/flags",
++      "//content/public/common",
++      "//content/test:test_support",
++      "//testing/gtest",
+     ]
+   }
+ }
+-
+-source_set("unit_tests") {
+-  testonly = true
+-  sources = [ "flags_ui_handler_unittest.cc" ]
+-  deps = [
+-    ":flags",
+-    "//base/test:test_support",
+-    "//chrome/browser/ui:ui_features",
+-    "//components/webui/flags",
+-    "//content/public/common",
+-    "//content/test:test_support",
+-    "//testing/gtest",
+-  ]
+-}
+diff --git a/chrome/browser/ui/webui/history/history_ui.cc b/chrome/browser/ui/webui/history/history_ui.cc
+--- a/chrome/browser/ui/webui/history/history_ui.cc
++++ b/chrome/browser/ui/webui/history/history_ui.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/ui/webui/history/history_ui.h"
++#include "build/branding_buildflags.h"
++#include "chrome/grit/history_resources.h"
+ 
+ #include <memory>
+ #include <string>
+@@ -70,6 +72,10 @@
+ #endif  // !BUILDFLAG(IS_CHROMEOS)
+ 
+   HistoryUtil::PopulateCommonSourceForHistory(source, profile);
++#if BUILDFLAG(HUAZHU_BROWSER)
++  source->SetDefaultResource(IDR_HISTORY_HUAZHU_HISTORY_HTML);
++  source->AddResourcePath("history.html", IDR_HISTORY_HUAZHU_HISTORY_HTML);
++#endif
+ 
+   static constexpr webui::LocalizedString kStrings[] = {
+       // Localized strings (alphabetical order).
+diff --git a/chrome/browser/ui/webui/new_tab_page_third_party/BUILD.gn b/chrome/browser/ui/webui/new_tab_page_third_party/BUILD.gn
+--- a/chrome/browser/ui/webui/new_tab_page_third_party/BUILD.gn
++++ b/chrome/browser/ui/webui/new_tab_page_third_party/BUILD.gn
+@@ -41,6 +41,9 @@
+     ":mojo_bindings",
+     ":new_tab_page_third_party",
+     "//base",
++    "//build:branding_buildflags",
++    "//chrome/app:branded_strings",
++    "//chrome/app:generated_resources_grit",
+     "//chrome/app/theme:theme_resources",
+     "//chrome/browser:browser_features",
+     "//chrome/browser/profiles:profile",
+diff --git a/chrome/browser/ui/webui/new_tab_page_third_party/new_tab_page_third_party_ui.cc b/chrome/browser/ui/webui/new_tab_page_third_party/new_tab_page_third_party_ui.cc
+--- a/chrome/browser/ui/webui/new_tab_page_third_party/new_tab_page_third_party_ui.cc
++++ b/chrome/browser/ui/webui/new_tab_page_third_party/new_tab_page_third_party_ui.cc
+@@ -8,6 +8,7 @@
+ #include <utility>
+ 
+ #include "build/build_config.h"
++#include "build/branding_buildflags.h"
+ #include "chrome/browser/browser_features.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/themes/theme_properties.h"
+@@ -22,6 +23,7 @@
+ #include "chrome/common/pref_names.h"
+ #include "chrome/common/url_constants.h"
+ #include "chrome/common/webui_url_constants.h"
++#include "chrome/grit/branded_strings.h"
+ #include "chrome/grit/generated_resources.h"
+ #include "chrome/grit/new_tab_page_third_party_resources.h"
+ #include "chrome/grit/new_tab_page_third_party_resources_map.h"
+@@ -157,9 +159,13 @@
+   source->AddBoolean(
+       "prerenderOnPressEnabled",
+       base::FeatureList::IsEnabled(features::kNewTabPageTriggerForPrerender2));
++#if BUILDFLAG(HUAZHU_BROWSER)
++  source->AddBoolean("mostVisitedHighDpiFaviconsEnabled", true);
++#else
+   source->AddBoolean("mostVisitedHighDpiFaviconsEnabled",
+                      base::FeatureList::IsEnabled(
+                          ntp_features::kNtpMostVisitedHighDpiFavicons));
++#endif
+ 
+   // Needed by <cr-most-visited> but not used in
+   // chrome://new-tab-page-third-party/.
+@@ -178,9 +184,14 @@
+   source->AddString("shortcutAlreadyExists", "");
+   source->AddString("urlField", "");
+ 
+-  webui::SetupWebUIDataSource(
+-      source, kNewTabPageThirdPartyResources,
+-      IDR_NEW_TAB_PAGE_THIRD_PARTY_NEW_TAB_PAGE_THIRD_PARTY_HTML);
++#if BUILDFLAG(HUAZHU_BROWSER)
++  source->AddLocalizedString("productName", IDS_PRODUCT_NAME);
++  constexpr int kDocument = IDR_NEW_TAB_PAGE_THIRD_PARTY_HUAZHU_NEW_TAB_HTML;
++#else
++  constexpr int kDocument =
++      IDR_NEW_TAB_PAGE_THIRD_PARTY_NEW_TAB_PAGE_THIRD_PARTY_HTML;
++#endif
++  webui::SetupWebUIDataSource(source, kNewTabPageThirdPartyResources, kDocument);
+ }
+ }  // namespace
+ 
+diff --git a/chrome/browser/ui/webui/settings/settings_ui.cc b/chrome/browser/ui/webui/settings/settings_ui.cc
+--- a/chrome/browser/ui/webui/settings/settings_ui.cc
++++ b/chrome/browser/ui/webui/settings/settings_ui.cc
+@@ -501,7 +501,12 @@
+   web_ui->AddMessageHandler(std::make_unique<MetricsHandler>());
+ 
+   webui::SetupWebUIDataSource(html_source, kSettingsResources,
++#if BUILDFLAG(HUAZHU_BROWSER)
++                              IDR_SETTINGS_HUAZHU_SETTINGS_HTML);
++  html_source->AddResourcePath("settings.html", IDR_SETTINGS_HUAZHU_SETTINGS_HTML);
++#else
+                               IDR_SETTINGS_SETTINGS_HTML);
++#endif
+ 
+ #if !BUILDFLAG(OPTIMIZE_WEBUI)
+   html_source->AddResourcePaths(kSettingsSharedResources);
+diff --git a/chrome/browser/ui/webui/signin/BUILD.gn b/chrome/browser/ui/webui/signin/BUILD.gn
+--- a/chrome/browser/ui/webui/signin/BUILD.gn
++++ b/chrome/browser/ui/webui/signin/BUILD.gn
+@@ -2,6 +2,7 @@
+ # Use of this source code is governed by a BSD-style license that can be
+ # found in the LICENSE file.
+ 
++import("//build/config/chrome_build.gni")
+ import("//chrome/common/features.gni")
+ import("//components/signin/features.gni")
+ 
+@@ -369,6 +370,7 @@
+     public_deps = [
+       ":signin_utils",
+       "//base",
++      "//build:branding_buildflags",
+       "//build:buildflag_header_h",
+       "//chrome/browser/profiles:profile",
+       "//chrome/browser/profiles:profile_util",
+@@ -394,8 +396,7 @@
+       "managed_user_profile_notice_ui.cc",
+       "profile_customization_handler.cc",
+       "profile_customization_ui.cc",
+-      "profile_picker_handler.cc",
+-      "profile_picker_ui.cc",
++      "profile_picker_operations.cc",
+     ]
+ 
+     deps = [
+@@ -404,6 +405,7 @@
+       ":signin_ui_error",
+       ":signin_utils",
+       "//base",
++      "//build:branding_buildflags",
+       "//build:buildflag_header_h",
+       "//chrome/app:branded_strings",
+       "//chrome/app:generated_resources",
+@@ -424,7 +426,6 @@
+       "//chrome/browser/profiles/keep_alive",
+       "//chrome/browser/regional_capabilities",
+       "//chrome/browser/resources/signin:resources",
+-      "//chrome/browser/resources/signin/profile_picker:resources",
+       "//chrome/browser/search/background",
+       "//chrome/browser/themes",
+       "//chrome/browser/ui:browser_element_identifiers",
+@@ -464,6 +465,20 @@
+       "//url",
+     ]
+ 
++    if (is_huazhu_browser) {
++      sources += [ "huazhu_profile_picker_ui.cc" ]
++      deps += [
++        "//chrome/browser/resources/signin/huazhu_profile_picker:resources",
++      ]
++    } else {
++      sources += [
++        "profile_picker_handler.cc",
++        "profile_picker_ui.cc",
++      ]
++      deps += [
++        "//chrome/browser/resources/signin/profile_picker:resources",
++      ]
++    }
+     if (is_win || is_mac || is_linux) {
+       deps += [ "//chrome/browser/ui/views/profiles:profile_management_types" ]
+     }
+diff --git a/chrome/browser/ui/webui/signin/profile_picker_handler.cc b/chrome/browser/ui/webui/signin/profile_picker_handler.cc
+--- a/chrome/browser/ui/webui/signin/profile_picker_handler.cc
++++ b/chrome/browser/ui/webui/signin/profile_picker_handler.cc
+@@ -86,7 +86,7 @@
+ #include "ui/webui/webui_util.h"
+ 
+ namespace {
+-const size_t kProfileCardAvatarSize = 74;
++
+ const size_t kProfileCreationAvatarSize = 100;
+ 
+ constexpr int kDefaultThemeColorId = -1;
+@@ -101,10 +101,6 @@
+   }
+ 
+   return std::nullopt;
+-}
+-
+-void RecordAskOnStartupChanged(bool value) {
+-  base::UmaHistogramBoolean("ProfilePicker.AskOnStartupChanged", value);
+ }
+ 
+ base::DictValue GetAutogeneratedProfileThemeInfoValue(
+@@ -161,87 +157,6 @@
+                                                frame_text_color, scale_factor);
+ }
+ 
+-std::pair<std::string, bool> GetAvatarIconUrlAndAvatarRingStatus(
+-    const ProfileAttributesEntry* entry,
+-    int avatar_icon_size_dip,
+-    const ui::ColorProvider* color_provider,
+-    float scale) {
+-  int avatar_icon_size = avatar_icon_size_dip * scale;
+-  std::string icon_url;
+-  bool has_gradient_ring = false;
+-  if (base::FeatureList::IsEnabled(switches::kEnableAiSubscriptionAvatarRing) &&
+-      entry->GetAiSubscriptionTier() > 0 && color_provider) {
+-    // Note: For linear gradient ring to appear, the corresponding profile
+-    // needs to have been loaded at least once (with
+-    // kEnableAiSubscriptionAvatarRing), so that the corresponding profile
+-    // attribute entry is written. Updates to the AI subscription tier trigger
+-    // ProfileAttributesStorage::Observer::OnProfileAiSubscriptionTierUpdated
+-    // which refreshes the picker UI list.
+-    has_gradient_ring = true;
+-
+-    gfx::ImageSkia avatar_skia = gfx::ImageSkia::CreateFromBitmap(
+-        entry->GetAvatarIcon(avatar_icon_size).AsBitmap(), scale);
+-    ui::ImageModel avatar_model = ui::ImageModel::FromImageSkia(avatar_skia);
+-
+-    avatar_skia = AddLinearGradientRingToAvatar(avatar_model, *color_provider,
+-                                                avatar_icon_size_dip);
+-
+-    SkBitmap bitmap = avatar_skia.GetRepresentation(scale).GetBitmap();
+-    return {webui::GetBitmapDataUrl(bitmap), has_gradient_ring};
+-  }
+-  gfx::Image icon =
+-      profiles::GetSizedAvatarIcon(entry->GetAvatarIcon(avatar_icon_size),
+-                                   avatar_icon_size, avatar_icon_size);
+-  return {webui::GetBitmapDataUrl(icon.AsBitmap()), has_gradient_ring};
+-}
+-
+-// ProfileState is the dictionary used to map a `ProfileAttributesEntry` in JS.
+-// This directly maps to `ProfileState` in
+-// `chrome/browser/resources/signin/profile_picker/manage_profiles_browser_proxy.ts`.
+-base::DictValue CreateProfileState(const ProfileAttributesEntry* entry,
+-                                   int avatar_icon_size_dip,
+-                                   const ui::ColorProvider* color_provider,
+-                                   float scale) {
+-  base::DictValue profile_entry;
+-  profile_entry.Set("profilePath", base::FilePathToValue(entry->GetPath()));
+-  profile_entry.Set("localProfileName", entry->GetLocalProfileName());
+-  profile_entry.Set("hasEnterpriseLabel",
+-                    !entry->GetEnterpriseProfileLabel().empty());
+-  profile_entry.Set("isSyncing",
+-                    entry->GetSigninState() ==
+-                        SigninState::kSignedInWithConsentedPrimaryAccount);
+-  profile_entry.Set("needsSignin", entry->IsSigninRequired());
+-  // GAIA full name/user name can be empty, if the profile is not signed in to
+-  // chrome.
+-  profile_entry.Set("gaiaName", entry->GetGAIAName());
+-  profile_entry.Set("userName", entry->GetUserName());
+-
+-  const auto local_profile_name = entry->GetLocalProfileName();
+-  std::u16string profileCardButtonLabel = l10n_util::GetStringFUTF16(
+-      IDS_PROFILE_PICKER_PROFILE_CARD_LABEL, local_profile_name);
+-  if (entry->GetIsManaged() == signin::Tribool::kTrue) {
+-    profile_entry.Set("avatarBadge", "cr:domain");
+-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
+-  } else if (entry->IsSupervised()) {
+-    profileCardButtonLabel = l10n_util::GetStringFUTF16(
+-        IDS_PROFILE_PICKER_PROFILE_CARD_LABEL_SUPERVISED, local_profile_name);
+-    profile_entry.Set("avatarBadge", "cr:family-link");
+-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
+-  } else {
+-    profile_entry.Set("avatarBadge", "");
+-  }
+-  auto [icon_url, has_gradient_ring] = GetAvatarIconUrlAndAvatarRingStatus(
+-      entry, avatar_icon_size_dip, color_provider, scale);
+-  if (has_gradient_ring && !profileCardButtonLabel.empty()) {
+-    profileCardButtonLabel = l10n_util::GetStringFUTF16(
+-        IDS_PROFILE_AVATAR_NAME_WITH_AI_MEMBERSHIP, profileCardButtonLabel);
+-  }
+-  profile_entry.Set("profileCardButtonLabel", profileCardButtonLabel);
+-  profile_entry.Set("hasAvatarRing", has_gradient_ring);
+-  profile_entry.Set("avatarIcon", icon_url);
+-  return profile_entry;
+-}
+-
+ // Opens a URL form the Chrome support Help Center based on the intended action
+ // from the user.
+ // Either Sign in to Chrome if there are no eligible profiles.
+@@ -265,23 +180,6 @@
+ 
+ }  // namespace
+ 
+-ProfilePickerHandler::ProfilePickerHandler(bool is_glic_version)
+-    : is_glic_version_(is_glic_version) {}
+-
+-ProfilePickerHandler::~ProfilePickerHandler() {
+-  OnJavascriptDisallowed();
+-}
+-
+-void ProfilePickerHandler::EnableStartupMetrics() {
+-  CHECK(creation_time_on_startup_.is_null(), base::NotFatalUntil::M162);
+-  content::WebContents* contents = web_ui()->GetWebContents();
+-  if (contents->GetVisibility() == content::Visibility::VISIBLE) {
+-    // Only record paint event if the window is visible.
+-    creation_time_on_startup_ = base::TimeTicks::Now();
+-    Observe(web_ui()->GetWebContents());
+-  }
+-}
+-
+ void ProfilePickerHandler::RegisterMessages() {
+   web_ui()->RegisterMessageCallback(
+       "mainViewInitialize",
+@@ -369,189 +267,6 @@
+                           base::Unretained(this)));
+   Profile* profile = Profile::FromWebUI(web_ui());
+   content::URLDataSource::Add(profile, std::make_unique<ThemeSource>(profile));
+-}
+-
+-void ProfilePickerHandler::OnJavascriptAllowed() {
+-  ProfileManager* profile_manager = g_browser_process->profile_manager();
+-  profile_attributes_storage_observation_.Observe(
+-      &profile_manager->GetProfileAttributesStorage());
+-}
+-void ProfilePickerHandler::OnJavascriptDisallowed() {
+-  profile_attributes_storage_observation_.Reset();
+-  weak_factory_.InvalidateWeakPtrs();
+-}
+-
+-void ProfilePickerHandler::HandleMainViewInitialize(
+-    const base::ListValue& args) {
+-  AllowJavascript();
+-  PushProfilesList();
+-}
+-
+-void ProfilePickerHandler::HandleLaunchSelectedProfile(
+-    bool open_settings,
+-    const base::ListValue& args) {
+-  TRACE_EVENT1("browser", "ProfilePickerHandler::HandleLaunchSelectedProfile",
+-               "args", args.DebugString());
+-  if (args.empty()) {
+-    return;
+-  }
+-  const base::Value& profile_path_value = args[0];
+-
+-  std::optional<base::FilePath> profile_path =
+-      base::ValueToFilePath(profile_path_value);
+-  if (!profile_path) {
+-    return;
+-  }
+-
+-  ProfileAttributesEntry& entry =
+-      CHECK_DEREF(g_browser_process->profile_manager()
+-                      ->GetProfileAttributesStorage()
+-                      .GetProfileAttributesWithPath(*profile_path));
+-
+-  // If a browser window cannot be opened for profile, show an error message or
+-  // attempt to unlock the profile in the Profile Picker.
+-  if (entry.IsSigninRequired()) {
+-    TryLaunchLockedProfile(entry);
+-    return;
+-  }
+-
+-  bool should_record_startup_metrics = !creation_time_on_startup_.is_null();
+-  ProfilePicker::PickProfile(
+-      *profile_path,
+-      ProfilePicker::ProfilePickingArgs{
+-          .open_settings = open_settings,
+-          .should_record_startup_metrics = should_record_startup_metrics},
+-      base::BindOnce(&ProfilePickerHandler::OnResetPickerButtons,
+-                     weak_factory_.GetWeakPtr()));
+-}
+-
+-void ProfilePickerHandler::TryLaunchLockedProfile(
+-    ProfileAttributesEntry& entry) {
+-  CHECK(signin_util::IsForceSigninEnabled());
+-  CHECK(entry.IsSigninRequired());
+-
+-  // Only pre-exisitng locked profiles can be reused by reauthing. We consider a
+-  // profile as pre-existing if it has been active previously and signed into,
+-  // and if there is a RestrictSigninToPattern policy, the account would also
+-  // need to match the policy filter.
+-
+-  // Reauth attempt.
+-  if ((syncer::IsReplaceSyncPromosWithSignInPromosEnabled() &&
+-       entry.GetSigninState() != SigninState::kNotSignedIn) ||
+-      entry.CanBeManaged()) {
+-    // Glic version cannot run the reauth steps, show a dialog instead that
+-    // will redirect the user to the regular version of the picker.
+-    if (is_glic_version_) {
+-      DisplaySigninErrorDialog(
+-          /*profile_path=*/base::FilePath(),
+-          ForceSigninUIError::ReauthNotSupportedByGlicFlow());
+-      OnResetPickerButtons(false);
+-      return;
+-    }
+-
+-    g_browser_process->profile_manager()->LoadProfileByPath(
+-        entry.GetPath(), /*incognito=*/false,
+-        base::BindOnce(&ProfilePickerHandler::OnProfileLoadedForSwitchToReauth,
+-                       weak_factory_.GetWeakPtr()));
+-    return;
+-  }
+-
+-  // Default profile, not yet active, fresh sign in is allowed as the profile
+-  // was not used yet. Default profile is the automatically created profile,
+-  // initial profile or after deleting the last profile for example.
+-  if (entry.GetActiveTime().is_null()) {
+-    // Triggers a fresh sign in via profile picker without existing email
+-    // address.
+-    std::vector<StepSwitchFinishedCallback> callbacks;
+-    callbacks.emplace_back(
+-        base::BindOnce(&ProfilePickerHandler::OnLoadSigninFinished,
+-                       weak_factory_.GetWeakPtr()));
+-    callbacks.emplace_back(
+-        base::BindOnce(&ProfilePickerHandler::OnResetPickerButtons,
+-                       weak_factory_.GetWeakPtr()));
+-    ProfilePicker::SwitchToSignIn(
+-        entry.GetPath(),
+-        CombineCallbacks<StepSwitchFinishedCallback, bool>(std::move(callbacks))
+-            .value());
+-    return;
+-  }
+-
+-  // Remaining active profiles: those cannot be reauthed or signed in to.
+-
+-  // Do not allow users to sign in to a pre-existing locked profile, as this may
+-  // force unexpected profile data merge.
+-  DisplaySigninErrorDialog(
+-      /*profile_path=*/base::FilePath(),
+-      ForceSigninUIError::ReauthNotAllowed());
+-  OnResetPickerButtons(false);
+-}
+-
+-void ProfilePickerHandler::OnProfileLoadedForSwitchToReauth(Profile* profile) {
+-  if (!profile) {
+-    return;
+-  }
+-  ProfilePicker::SwitchToReauth(
+-      profile,
+-      base::BindOnce(&ProfilePickerHandler::OnResetPickerButtons,
+-                     weak_factory_.GetWeakPtr()),
+-      base::BindOnce(&ProfilePickerHandler::DisplayForceSigninErrorDialog,
+-                     weak_factory_.GetWeakPtr(), profile->GetPath()));
+-}
+-
+-void ProfilePickerHandler::DisplaySigninErrorDialog(
+-    const base::FilePath& profile_path,
+-    const std::variant<ForceSigninUIError, SigninUIError>& error) {
+-  AllowJavascript();
+-
+-  if (std::holds_alternative<ForceSigninUIError>(error)) {
+-    CHECK(signin_util::IsForceSigninEnabled());
+-    const ForceSigninUIError& force_signin_error =
+-        std::get<ForceSigninUIError>(error);
+-    DisplayForceSigninErrorDialog(profile_path, force_signin_error);
+-    return;
+-  }
+-
+-  const SigninUIError& generic_signin_error = std::get<SigninUIError>(error);
+-  CHECK(!generic_signin_error.message().empty());
+-  FireWebUIListener(
+-      "display-signin-error-dialog",
+-      base::Value(SigninErrorUI::GetTitle(generic_signin_error.email())),
+-      base::Value(generic_signin_error.message()),
+-      base::Value(std::u16string()));
+-}
+-
+-void ProfilePickerHandler::DisplayForceSigninErrorDialog(
+-    const base::FilePath& profile_path,
+-    const ForceSigninUIError& error) {
+-  AllowJavascript();
+-  const auto& [title, body] = error.GetErrorTexts();
+-  FireWebUIListener("display-signin-error-dialog", base::Value(title),
+-                    base::Value(body),
+-                    base::Value(profile_path.AsUTF16Unsafe()));
+-}
+-
+-void ProfilePickerHandler::HandleLaunchGuestProfile(
+-    const base::ListValue& args) {
+-  // TODO(crbug.com/40123459): Add check |IsGuestModeEnabled| once policy
+-  // checking has been added to the UI.
+-  ProfilePicker::PickProfile(
+-      ProfileManager::GetGuestProfilePath(),
+-      ProfilePicker::ProfilePickingArgs{.open_settings = false,
+-                                        .should_record_startup_metrics = false},
+-      base::BindOnce(&ProfilePickerHandler::OnResetPickerButtons,
+-                     weak_factory_.GetWeakPtr()));
+-}
+-
+-void ProfilePickerHandler::HandleAskOnStartupChanged(
+-    const base::ListValue& list) {
+-  if (list.empty() || !list[0].is_bool()) {
+-    return;
+-  }
+-  const bool show_on_startup = list[0].GetBool();
+-
+-  PrefService* prefs = g_browser_process->local_state();
+-  prefs->SetBoolean(prefs::kBrowserShowProfilePickerOnStartup, show_on_startup);
+-  RecordAskOnStartupChanged(show_on_startup);
+ }
+ 
+ void ProfilePickerHandler::HandleGetNewProfileSuggestedThemeInfo(
+@@ -607,75 +322,6 @@
+                             profiles::GetCustomProfileAvatarIconsAndLabels());
+ }
+ 
+-void ProfilePickerHandler::HandleContinueWithoutAccount(
+-    const base::ListValue& args) {
+-  CHECK_EQ(1U, args.size());
+-
+-  // profileColor is undefined for the default theme.
+-  std::optional<SkColor> profile_color;
+-  if (args[0].is_int()) {
+-    profile_color = args[0].GetInt();
+-  }
+-
+-  RecordProfilePickerAction(ProfilePickerAction::kLaunchNewProfile);
+-  ProfileMetrics::LogProfileAddNewUser(
+-      ProfileMetrics::ADD_NEW_PROFILE_PICKER_LOCAL);
+-  ProfilePicker::SwitchToSignedOutPostIdentityFlow(profile_color);
+-}
+-
+-void ProfilePickerHandler::HandleGetProfileState(const base::ListValue& args) {
+-  AllowJavascript();
+-  CHECK_EQ(2U, args.size());
+-  const base::Value& callback_id = args[0];
+-  const base::Value& profile_path_value = args[1];
+-
+-  std::optional<base::FilePath> profile_path =
+-      base::ValueToFilePath(profile_path_value);
+-  CHECK(profile_path.has_value());
+-
+-  ProfileAttributesEntry* entry =
+-      g_browser_process->profile_manager()
+-          ->GetProfileAttributesStorage()
+-          .GetProfileAttributesWithPath(profile_path.value());
+-  CHECK(entry);
+-  float scale = web_ui()->GetDeviceScaleFactor();
+-  const ui::ColorProvider* color_provider =
+-      web_ui()->GetWebContents()
+-          ? &web_ui()->GetWebContents()->GetColorProvider()
+-          : nullptr;
+-  base::DictValue dict =
+-      CreateProfileState(entry, kProfileCardAvatarSize, color_provider, scale);
+-  ResolveJavascriptCallback(callback_id, dict);
+-}
+-
+-void ProfilePickerHandler::HandleConfirmProfileSwitch(
+-    const base::ListValue& args) {
+-  if (args.empty()) {
+-    return;
+-  }
+-  const base::Value& profile_path_value = args[0];
+-
+-  std::optional<base::FilePath> profile_path =
+-      base::ValueToFilePath(profile_path_value);
+-  if (!profile_path) {
+-    return;
+-  }
+-
+-  // TODO(crbug.com/40751337): remove the profile used for the sign-in
+-  // flow.
+-  ProfilePicker::PickProfile(
+-      *profile_path,
+-      ProfilePicker::ProfilePickingArgs{.open_settings = false,
+-                                        .should_record_startup_metrics = false},
+-      base::BindOnce(&ProfilePickerHandler::OnResetPickerButtons,
+-                     weak_factory_.GetWeakPtr()));
+-}
+-
+-void ProfilePickerHandler::HandleCancelProfileSwitch(
+-    const base::ListValue& args) {
+-  ProfilePicker::CancelSignInFlow();
+-}
+-
+ void ProfilePickerHandler::HandleRecordSignInPromoImpression(
+     const base::ListValue& /*args*/) {
+   signin_metrics::RecordSigninImpressionUserActionForAccessPoint(
+@@ -706,47 +352,6 @@
+   entry->SetLocalProfileName(profile_name, /*is_default_name=*/false);
+ }
+ 
+-void ProfilePickerHandler::HandleRemoveProfile(const base::ListValue& args) {
+-  CHECK_EQ(1U, args.size());
+-  const base::Value& profile_path_value = args[0];
+-  std::optional<base::FilePath> profile_path =
+-      base::ValueToFilePath(profile_path_value);
+-
+-  if (!profile_path) {
+-    NOTREACHED();
+-  }
+-
+-  RecordProfilePickerAction(ProfilePickerAction::kDeleteProfile);
+-  // TODO(crbug.com/576442273): CHECK-exclusion: Convert to a CHECK once we are
+-  // confident it won't be triggered.
+-  DCHECK(profile_statistics_keep_alive_);
+-
+-  // Deleting the profile may delete `this` (see See
+-  // https://crbug.com/40934491), if the profile picker was shown in a tab. Keep
+-  // the `ScopedProfileKeepAlive` until the end of the function, to avoid the
+-  // profile being unloaded and reloaded.
+-  std::unique_ptr<ScopedProfileKeepAlive> profile_statistics_keep_alive =
+-      std::move(profile_statistics_keep_alive_);
+-  webui::DeleteProfileAtPath(*profile_path,
+-                             ProfileMetrics::DELETE_PROFILE_USER_MANAGER);
+-  // Do not use `this` after this point, it may be deleted.
+-}
+-
+-void ProfilePickerHandler::HandleUpdateProfileOrder(
+-    const base::ListValue& args) {
+-  CHECK_EQ(2U, args.size());
+-  CHECK(args[0].is_int());
+-  CHECK(args[1].is_int());
+-
+-  int from_index = args[0].GetInt();
+-  int to_index = args[1].GetInt();
+-  CHECK(from_index >= 0 && to_index >= 0);
+-
+-  g_browser_process->profile_manager()
+-      ->GetProfileAttributesStorage()
+-      .UpdateProfilesOrderPref(from_index, to_index);
+-}
+-
+ void ProfilePickerHandler::HandleOnLearnMoreClicked(
+     const base::ListValue& args) {
+   CHECK(is_glic_version_);
+@@ -759,327 +364,3 @@
+       /*always_create=*/false,
+       base::BindOnce(&OpenLearnMoreURL, is_profile_list_empty));
+ }
+-
+-void ProfilePickerHandler::HandleCloseProfileStatistics(
+-    const base::ListValue& args) {
+-  CHECK_EQ(0U, args.size());
+-  CHECK(profile_statistics_keep_alive_, base::NotFatalUntil::M162);
+-  profile_statistics_keep_alive_.reset();
+-}
+-
+-void ProfilePickerHandler::HandleGetProfileStatistics(
+-    const base::ListValue& args) {
+-  AllowJavascript();
+-  CHECK_EQ(1U, args.size());
+-  const base::Value& profile_path_value = args[0];
+-  std::optional<base::FilePath> profile_path =
+-      base::ValueToFilePath(profile_path_value);
+-  if (!profile_path) {
+-    return;
+-  }
+-
+-  Profile* profile =
+-      g_browser_process->profile_manager()->GetProfileByPath(*profile_path);
+-
+-  if (profile) {
+-    GatherProfileStatistics(profile);
+-  } else {
+-    g_browser_process->profile_manager()->LoadProfileByPath(
+-        *profile_path, false,
+-        base::BindOnce(&ProfilePickerHandler::GatherProfileStatistics,
+-                       weak_factory_.GetWeakPtr()));
+-  }
+-}
+-
+-void ProfilePickerHandler::GatherProfileStatistics(Profile* profile) {
+-  if (!profile) {
+-    return;
+-  }
+-
+-  profile_statistics_keep_alive_ = std::make_unique<ScopedProfileKeepAlive>(
+-      profile, ProfileKeepAliveOrigin::kProfileStatistics);
+-
+-  ProfileStatisticsFactory::GetForProfile(profile)->GatherStatistics(
+-      base::BindRepeating(&ProfilePickerHandler::OnProfileStatisticsReceived,
+-                          weak_factory_.GetWeakPtr(), profile->GetPath()));
+-}
+-
+-void ProfilePickerHandler::OnProfileStatisticsReceived(
+-    const base::FilePath& profile_path,
+-    profiles::ProfileCategoryStats result) {
+-  base::DictValue dict;
+-  dict.Set("profilePath", base::FilePathToValue(profile_path));
+-  base::DictValue stats;
+-  // Categories are defined in |kProfileStatisticsCategories|
+-  // {"BrowsingHistory", "Passwords", "Bookmarks", "Autofill"}.
+-  for (const auto& item : result) {
+-    stats.Set(item.category, item.count);
+-  }
+-  dict.Set("statistics", std::move(stats));
+-  FireWebUIListener("profile-statistics-received", dict);
+-}
+-
+-void ProfilePickerHandler::HandleSelectNewAccount(const base::ListValue& args) {
+-  AllowJavascript();
+-  CHECK_EQ(1U, args.size());
+-  std::optional<SkColor> profile_color = args[0].GetIfInt();
+-  if (signin_util::IsForceSigninEnabled()) {
+-    // Force sign-in policy uses a separate flow that doesn't initialize the
+-    // profile color. Generate a new profile color here.
+-    profile_color = GenerateNewProfileColor().color;
+-  }
+-  std::vector<StepSwitchFinishedCallback> callbacks;
+-  callbacks.emplace_back(base::BindOnce(
+-      &ProfilePickerHandler::OnLoadSigninFinished, weak_factory_.GetWeakPtr()));
+-  callbacks.emplace_back(base::BindOnce(
+-      &ProfilePickerHandler::OnResetPickerButtons, weak_factory_.GetWeakPtr()));
+-  ProfilePicker::SwitchToSignIn(
+-      profile_color,
+-      CombineCallbacks<StepSwitchFinishedCallback, bool>(std::move(callbacks))
+-          .value());
+-}
+-
+-void ProfilePickerHandler::OnLoadSigninFinished(bool success) {
+-  AllowJavascript();
+-  FireWebUIListener("load-signin-finished", base::Value(success));
+-}
+-
+-void ProfilePickerHandler::OnResetPickerButtons(bool success) {
+-  AllowJavascript();
+-  FireWebUIListener("reset-picker-buttons", base::Value(success));
+-}
+-
+-void ProfilePickerHandler::PushProfilesList() {
+-  CHECK(IsJavascriptAllowed(), base::NotFatalUntil::M162);
+-  FireWebUIListener("profiles-list-changed", GetProfilesList());
+-}
+-
+-void ProfilePickerHandler::SetProfilesOrder(
+-    const std::vector<ProfileAttributesEntry*>& entries) {
+-  profiles_order_.clear();
+-  size_t index = 0;
+-  for (const ProfileAttributesEntry* entry : entries) {
+-    profiles_order_[entry->GetPath()] = index++;
+-  }
+-}
+-
+-std::vector<ProfileAttributesEntry*>
+-ProfilePickerHandler::GetProfilesAttributesForDisplay() {
+-  std::vector<ProfileAttributesEntry*> ordered_entries =
+-      g_browser_process->profile_manager()
+-          ->GetProfileAttributesStorage()
+-          .GetAllProfilesAttributesSortedByLocalProfileNameWithCheck();
+-  std::erase_if(ordered_entries, [](const ProfileAttributesEntry* entry) {
+-    return entry->IsOmitted();
+-  });
+-
+-  // In Glic version, only allow profile entries that are eligible. This may
+-  // cause the returned profile list to be empty, and will display different
+-  // strings in the Ui.
+-  if (is_glic_version_) {
+-    std::erase_if(ordered_entries, [](const ProfileAttributesEntry* entry) {
+-      return !entry->IsGlicEligible();
+-    });
+-  }
+-
+-  size_t number_of_profiles = ordered_entries.size();
+-
+-  if (profiles_order_.size() != number_of_profiles) {
+-    // Should only happen the first time the function is called.
+-    // Profile creation and deletion are handled at
+-    // 'OnProfileAdded', 'OnProfileWasRemoved'.
+-    CHECK(!profiles_order_.size(), base::NotFatalUntil::M162);
+-    SetProfilesOrder(ordered_entries);
+-    return ordered_entries;
+-  }
+-
+-  // Vector of nullptr entries.
+-  std::vector<ProfileAttributesEntry*> entries(number_of_profiles);
+-  for (ProfileAttributesEntry* entry : ordered_entries) {
+-    const auto it = profiles_order_.find(entry->GetPath());
+-    CHECK(it != profiles_order_.end(), base::NotFatalUntil::M162);
+-    size_t index = it->second;
+-    CHECK_LT(index, number_of_profiles, base::NotFatalUntil::M162);
+-    CHECK(!entries[index], base::NotFatalUntil::M162);
+-    entries[index] = entry;
+-  }
+-
+-  return entries;
+-}
+-
+-base::ListValue ProfilePickerHandler::GetProfilesList() {
+-  base::ListValue profiles_list;
+-
+-  std::vector<ProfileAttributesEntry*> entries =
+-      GetProfilesAttributesForDisplay();
+-  float scale = web_ui()->GetDeviceScaleFactor();
+-  const ui::ColorProvider* color_provider =
+-      web_ui()->GetWebContents()
+-          ? &web_ui()->GetWebContents()->GetColorProvider()
+-          : nullptr;
+-  for (const ProfileAttributesEntry* entry : entries) {
+-    profiles_list.Append(CreateProfileState(entry, kProfileCardAvatarSize,
+-                                            color_provider, scale));
+-  }
+-  return profiles_list;
+-}
+-
+-void ProfilePickerHandler::AddProfileToListAndPushUpdates(
+-    const base::FilePath& profile_path) {
+-  size_t number_of_profiles = profiles_order_.size();
+-  auto it_and_whether_inserted =
+-      profiles_order_.insert({profile_path, number_of_profiles});
+-  // We shouldn't add the same profile to the list more than once. Use
+-  // `insert()` to not corrput the map in case this happens.
+-  // https://crbug.com/40759222
+-  CHECK(it_and_whether_inserted.second, base::NotFatalUntil::M162);
+-
+-  MaybeUpdateGuestMode();
+-  PushProfilesList();
+-}
+-
+-void ProfilePickerHandler::RemoveProfileFromListAndPushUpdates(
+-    const base::FilePath& profile_path) {
+-  auto remove_it = profiles_order_.find(profile_path);
+-  // Guest and omitted profiles aren't added to the list.
+-  // It's possible that a profile gets marked as guest or as omitted after it
+-  // had been added to the list. In that case, the profile gets removed from the
+-  // list once in `OnProfileIsOmittedChanged()` but not the second time when
+-  // `OnProfileWasRemoved()` is called.
+-  if (remove_it == profiles_order_.end()) {
+-    return;
+-  }
+-
+-  size_t index = remove_it->second;
+-  profiles_order_.erase(remove_it);
+-  for (auto& it : profiles_order_) {
+-    if (it.second > index) {
+-      --it.second;
+-    }
+-  }
+-  MaybeUpdateGuestMode();
+-  FireWebUIListener("profile-removed", base::FilePathToValue(profile_path));
+-}
+-
+-void ProfilePickerHandler::OnProfileAdded(const base::FilePath& profile_path) {
+-  ProfileAttributesEntry* entry =
+-      g_browser_process->profile_manager()
+-          ->GetProfileAttributesStorage()
+-          .GetProfileAttributesWithPath(profile_path);
+-  CHECK(entry);
+-  if (entry->IsOmitted()) {
+-    return;
+-  }
+-  if (is_glic_version_ && !entry->IsGlicEligible()) {
+-    return;
+-  }
+-
+-  AddProfileToListAndPushUpdates(profile_path);
+-}
+-
+-void ProfilePickerHandler::OnProfileWasRemoved(
+-    const base::FilePath& profile_path,
+-    const std::u16string& profile_name) {
+-  CHECK(IsJavascriptAllowed(), base::NotFatalUntil::M162);
+-  RemoveProfileFromListAndPushUpdates(profile_path);
+-}
+-
+-void ProfilePickerHandler::OnProfileIsOmittedChanged(
+-    const base::FilePath& profile_path) {
+-  ProfileAttributesEntry* entry =
+-      g_browser_process->profile_manager()
+-          ->GetProfileAttributesStorage()
+-          .GetProfileAttributesWithPath(profile_path);
+-  CHECK(entry);
+-  if (entry->IsOmitted() || (is_glic_version_ && !entry->IsGlicEligible())) {
+-    RemoveProfileFromListAndPushUpdates(profile_path);
+-  } else {
+-    AddProfileToListAndPushUpdates(profile_path);
+-  }
+-}
+-
+-void ProfilePickerHandler::OnProfileAvatarChanged(
+-    const base::FilePath& profile_path) {
+-  PushProfilesList();
+-}
+-
+-void ProfilePickerHandler::OnProfileHighResAvatarLoaded(
+-    const base::FilePath& profile_path) {
+-  PushProfilesList();
+-}
+-
+-void ProfilePickerHandler::OnProfileNameChanged(
+-    const base::FilePath& profile_path,
+-    const std::u16string& old_profile_name) {
+-  PushProfilesList();
+-}
+-
+-void ProfilePickerHandler::OnProfileIsManagedChanged(
+-    const base::FilePath& profile_path) {
+-  PushProfilesList();
+-}
+-
+-void ProfilePickerHandler::OnProfileSupervisedUserIdChanged(
+-    const base::FilePath& profile_path) {
+-  MaybeUpdateGuestMode();
+-  PushProfilesList();
+-}
+-
+-void ProfilePickerHandler::OnProfileIsGlicEligibleChanged(
+-    const base::FilePath& profile_path) {
+-  if (!is_glic_version_) {
+-    return;
+-  }
+-
+-  ProfileAttributesEntry* entry =
+-      g_browser_process->profile_manager()
+-          ->GetProfileAttributesStorage()
+-          .GetProfileAttributesWithPath(profile_path);
+-  CHECK(entry);
+-  if (entry->IsOmitted()) {
+-    return;
+-  }
+-
+-  if (entry->IsGlicEligible()) {
+-    AddProfileToListAndPushUpdates(profile_path);
+-  } else {
+-    RemoveProfileFromListAndPushUpdates(profile_path);
+-  }
+-}
+-
+-void ProfilePickerHandler::OnProfileAiSubscriptionTierUpdated(
+-    const base::FilePath& profile_path,
+-    int tier) {
+-  PushProfilesList();
+-}
+-
+-void ProfilePickerHandler::DidFirstVisuallyNonEmptyPaint() {
+-  CHECK(!creation_time_on_startup_.is_null(), base::NotFatalUntil::M162);
+-  auto now = base::TimeTicks::Now();
+-  base::UmaHistogramTimes("ProfilePicker.StartupTime.FirstPaint",
+-                          now - creation_time_on_startup_);
+-  startup_metric_utils::GetBrowser().RecordExternalStartupMetric(
+-      "ProfilePicker.StartupTime.FirstPaint.FromApplicationStart", now,
+-      /*set_non_browser_ui_displayed=*/true);
+-  // Stop observing so that the histogram is only recorded once.
+-  Observe(nullptr);
+-}
+-
+-void ProfilePickerHandler::OnVisibilityChanged(content::Visibility visibility) {
+-  // If the profile picker is hidden, the first paint will be delayed until the
+-  // picker is visible again. Stop monitoring the first paint to avoid polluting
+-  // the metrics.
+-  if (visibility != content::Visibility::VISIBLE) {
+-    Observe(nullptr);
+-  }
+-}
+-
+-void ProfilePickerHandler::MaybeUpdateGuestMode() {
+-  CHECK(IsJavascriptAllowed());
+-  FireWebUIListener("guest-mode-availability-updated",
+-                    base::Value(profiles::IsGuestModeEnabled()));
+-}
+-
+-void RecordProfilePickerAction(ProfilePickerAction action) {
+-  base::UmaHistogramEnumeration("ProfilePicker.UserAction", action);
+-}
+diff --git a/chrome/browser/ui/webui/signin/profile_picker_operations.cc b/chrome/browser/ui/webui/signin/profile_picker_operations.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/webui/signin/profile_picker_operations.cc
+@@ -0,0 +1,811 @@
++// Copyright 2020 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/ui/webui/signin/profile_picker_handler.h"
++
++#include <algorithm>
++#include <variant>
++#include <vector>
++
++#include "base/check.h"
++#include "base/check_deref.h"
++#include "base/check_op.h"
++#include "base/debug/dump_without_crashing.h"
++#include "base/files/file_path.h"
++#include "base/functional/bind.h"
++#include "base/functional/callback_helpers.h"
++#include "base/json/values_util.h"
++#include "base/metrics/histogram_functions.h"
++#include "base/notreached.h"
++#include "base/strings/string_number_conversions.h"
++#include "base/strings/string_util.h"
++#include "base/strings/utf_string_conversions.h"
++#include "base/trace_event/trace_event.h"
++#include "base/values.h"
++#include "chrome/browser/browser_process.h"
++#include "chrome/browser/new_tab_page/chrome_colors/chrome_colors_service.h"
++#include "chrome/browser/new_tab_page/chrome_colors/generated_colors_info.h"
++#include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
++#include "chrome/browser/profiles/keep_alive/scoped_profile_keep_alive.h"
++#include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/profiles/profile_attributes_entry.h"
++#include "chrome/browser/profiles/profile_attributes_storage.h"
++#include "chrome/browser/profiles/profile_avatar_icon_util.h"
++#include "chrome/browser/profiles/profile_manager.h"
++#include "chrome/browser/profiles/profile_statistics.h"
++#include "chrome/browser/profiles/profile_statistics_factory.h"
++#include "chrome/browser/profiles/profile_window.h"
++#include "chrome/browser/profiles/profiles_state.h"
++#include "chrome/browser/signin/chrome_signin_helper.h"
++#include "chrome/browser/signin/signin_util.h"
++#include "chrome/browser/sync/sync_service_factory.h"
++#include "chrome/browser/ui/browser_window.h"
++#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
++#include "chrome/browser/ui/color/chrome_color_id.h"
++#include "chrome/browser/ui/profiles/profile_colors_util.h"
++#include "chrome/browser/ui/profiles/profile_picker.h"
++#include "chrome/browser/ui/profiles/profile_view_utils.h"
++#include "chrome/browser/ui/ui_features.h"
++#include "chrome/browser/ui/views/profiles/profile_management_types.h"
++#include "chrome/browser/ui/webui/profile_helper.h"
++#include "chrome/browser/ui/webui/signin/login_ui_service.h"
++#include "chrome/browser/ui/webui/signin/login_ui_service_factory.h"
++#include "chrome/browser/ui/webui/signin/signin_error_ui.h"
++#include "chrome/browser/ui/webui/signin/signin_ui_error.h"
++#include "chrome/common/pref_names.h"
++#include "chrome/common/url_constants.h"
++#include "chrome/common/webui_url_constants.h"
++#include "chrome/grit/branded_strings.h"
++#include "chrome/grit/generated_resources.h"
++#include "components/prefs/pref_service.h"
++#include "components/signin/public/base/signin_metrics.h"
++#include "components/signin/public/base/signin_switches.h"
++#include "components/signin/public/identity_manager/account_info.h"
++#include "components/signin/public/identity_manager/tribool.h"
++#include "components/startup_metric_utils/browser/startup_metric_utils.h"
++#include "components/sync/base/features.h"
++#include "content/public/browser/web_ui.h"
++#include "third_party/skia/include/core/SkBitmap.h"
++#include "third_party/skia/include/core/SkColor.h"
++#include "ui/base/l10n/l10n_util.h"
++#include "ui/base/mojom/themes.mojom.h"
++#include "ui/base/page_transition_types.h"
++#include "ui/base/ui_base_features.h"
++#include "ui/base/webui/web_ui_util.h"
++#include "ui/base/window_open_disposition.h"
++#include "ui/color/color_id.h"
++#include "ui/color/color_provider.h"
++#include "ui/gfx/color_utils.h"
++#include "ui/gfx/image/image.h"
++#include "ui/gfx/image/image_skia.h"
++#include "ui/gfx/image/image_skia_rep.h"
++#include "ui/webui/webui_util.h"
++
++namespace {
++const size_t kProfileCardAvatarSize = 74;
++void RecordAskOnStartupChanged(bool value) {
++  base::UmaHistogramBoolean("ProfilePicker.AskOnStartupChanged", value);
++}
++
++std::pair<std::string, bool> GetAvatarIconUrlAndAvatarRingStatus(
++    const ProfileAttributesEntry* entry,
++    int avatar_icon_size_dip,
++    const ui::ColorProvider* color_provider,
++    float scale) {
++  int avatar_icon_size = avatar_icon_size_dip * scale;
++  std::string icon_url;
++  bool has_gradient_ring = false;
++  if (base::FeatureList::IsEnabled(switches::kEnableAiSubscriptionAvatarRing) &&
++      entry->GetAiSubscriptionTier() > 0 && color_provider) {
++    // Note: For linear gradient ring to appear, the corresponding profile
++    // needs to have been loaded at least once (with
++    // kEnableAiSubscriptionAvatarRing), so that the corresponding profile
++    // attribute entry is written. Updates to the AI subscription tier trigger
++    // ProfileAttributesStorage::Observer::OnProfileAiSubscriptionTierUpdated
++    // which refreshes the picker UI list.
++    has_gradient_ring = true;
++
++    gfx::ImageSkia avatar_skia = gfx::ImageSkia::CreateFromBitmap(
++        entry->GetAvatarIcon(avatar_icon_size).AsBitmap(), scale);
++    ui::ImageModel avatar_model = ui::ImageModel::FromImageSkia(avatar_skia);
++
++    avatar_skia = AddLinearGradientRingToAvatar(avatar_model, *color_provider,
++                                                avatar_icon_size_dip);
++
++    SkBitmap bitmap = avatar_skia.GetRepresentation(scale).GetBitmap();
++    return {webui::GetBitmapDataUrl(bitmap), has_gradient_ring};
++  }
++  gfx::Image icon =
++      profiles::GetSizedAvatarIcon(entry->GetAvatarIcon(avatar_icon_size),
++                                   avatar_icon_size, avatar_icon_size);
++  return {webui::GetBitmapDataUrl(icon.AsBitmap()), has_gradient_ring};
++}
++
++// ProfileState is the dictionary used to map a `ProfileAttributesEntry` in JS.
++// This directly maps to `ProfileState` in
++// `chrome/browser/resources/signin/profile_picker/manage_profiles_browser_proxy.ts`.
++base::DictValue CreateProfileState(const ProfileAttributesEntry* entry,
++                                   int avatar_icon_size_dip,
++                                   const ui::ColorProvider* color_provider,
++                                   float scale) {
++  base::DictValue profile_entry;
++  profile_entry.Set("profilePath", base::FilePathToValue(entry->GetPath()));
++  profile_entry.Set("localProfileName", entry->GetLocalProfileName());
++  profile_entry.Set("hasEnterpriseLabel",
++                    !entry->GetEnterpriseProfileLabel().empty());
++  profile_entry.Set("isSyncing",
++                    entry->GetSigninState() ==
++                        SigninState::kSignedInWithConsentedPrimaryAccount);
++  profile_entry.Set("needsSignin", entry->IsSigninRequired());
++  // GAIA full name/user name can be empty, if the profile is not signed in to
++  // chrome.
++  profile_entry.Set("gaiaName", entry->GetGAIAName());
++  profile_entry.Set("userName", entry->GetUserName());
++
++  const auto local_profile_name = entry->GetLocalProfileName();
++  std::u16string profileCardButtonLabel = l10n_util::GetStringFUTF16(
++      IDS_PROFILE_PICKER_PROFILE_CARD_LABEL, local_profile_name);
++  if (entry->GetIsManaged() == signin::Tribool::kTrue) {
++    profile_entry.Set("avatarBadge", "cr:domain");
++#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
++  } else if (entry->IsSupervised()) {
++    profileCardButtonLabel = l10n_util::GetStringFUTF16(
++        IDS_PROFILE_PICKER_PROFILE_CARD_LABEL_SUPERVISED, local_profile_name);
++    profile_entry.Set("avatarBadge", "cr:family-link");
++#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
++  } else {
++    profile_entry.Set("avatarBadge", "");
++  }
++  auto [icon_url, has_gradient_ring] = GetAvatarIconUrlAndAvatarRingStatus(
++      entry, avatar_icon_size_dip, color_provider, scale);
++  if (has_gradient_ring && !profileCardButtonLabel.empty()) {
++    profileCardButtonLabel = l10n_util::GetStringFUTF16(
++        IDS_PROFILE_AVATAR_NAME_WITH_AI_MEMBERSHIP, profileCardButtonLabel);
++  }
++  profile_entry.Set("profileCardButtonLabel", profileCardButtonLabel);
++  profile_entry.Set("hasAvatarRing", has_gradient_ring);
++  profile_entry.Set("avatarIcon", icon_url);
++  return profile_entry;
++}
++
++}  // namespace
++
++ProfilePickerHandler::ProfilePickerHandler(bool is_glic_version)
++    : is_glic_version_(is_glic_version) {}
++
++ProfilePickerHandler::~ProfilePickerHandler() {
++  OnJavascriptDisallowed();
++}
++
++void ProfilePickerHandler::EnableStartupMetrics() {
++  CHECK(creation_time_on_startup_.is_null(), base::NotFatalUntil::M162);
++  content::WebContents* contents = web_ui()->GetWebContents();
++  if (contents->GetVisibility() == content::Visibility::VISIBLE) {
++    // Only record paint event if the window is visible.
++    creation_time_on_startup_ = base::TimeTicks::Now();
++    Observe(web_ui()->GetWebContents());
++  }
++}
++
++void ProfilePickerHandler::OnJavascriptAllowed() {
++  ProfileManager* profile_manager = g_browser_process->profile_manager();
++  profile_attributes_storage_observation_.Observe(
++      &profile_manager->GetProfileAttributesStorage());
++}
++void ProfilePickerHandler::OnJavascriptDisallowed() {
++  profile_attributes_storage_observation_.Reset();
++  weak_factory_.InvalidateWeakPtrs();
++}
++
++void ProfilePickerHandler::HandleMainViewInitialize(
++    const base::ListValue& args) {
++  AllowJavascript();
++  PushProfilesList();
++}
++
++void ProfilePickerHandler::HandleLaunchSelectedProfile(
++    bool open_settings,
++    const base::ListValue& args) {
++  TRACE_EVENT1("browser", "ProfilePickerHandler::HandleLaunchSelectedProfile",
++               "args", args.DebugString());
++  if (args.empty()) {
++    return;
++  }
++  const base::Value& profile_path_value = args[0];
++
++  std::optional<base::FilePath> profile_path =
++      base::ValueToFilePath(profile_path_value);
++  if (!profile_path) {
++    return;
++  }
++
++  auto* entry = g_browser_process->profile_manager()
++                    ->GetProfileAttributesStorage()
++                    .GetProfileAttributesWithPath(*profile_path);
++  if (!entry) {
++    OnResetPickerButtons(false);
++    return;
++  }
++
++  // If a browser window cannot be opened for profile, show an error message or
++  // attempt to unlock the profile in the Profile Picker.
++  if (entry->IsSigninRequired()) {
++    TryLaunchLockedProfile(*entry);
++    return;
++  }
++
++  bool should_record_startup_metrics = !creation_time_on_startup_.is_null();
++  ProfilePicker::PickProfile(
++      *profile_path,
++      ProfilePicker::ProfilePickingArgs{
++          .open_settings = open_settings,
++          .should_record_startup_metrics = should_record_startup_metrics},
++      base::BindOnce(&ProfilePickerHandler::OnResetPickerButtons,
++                     weak_factory_.GetWeakPtr()));
++}
++
++void ProfilePickerHandler::TryLaunchLockedProfile(
++    ProfileAttributesEntry& entry) {
++  CHECK(signin_util::IsForceSigninEnabled());
++  CHECK(entry.IsSigninRequired());
++
++  // Only pre-exisitng locked profiles can be reused by reauthing. We consider a
++  // profile as pre-existing if it has been active previously and signed into,
++  // and if there is a RestrictSigninToPattern policy, the account would also
++  // need to match the policy filter.
++
++  // Reauth attempt.
++  if ((syncer::IsReplaceSyncPromosWithSignInPromosEnabled() &&
++       entry.GetSigninState() != SigninState::kNotSignedIn) ||
++      entry.CanBeManaged()) {
++    // Glic version cannot run the reauth steps, show a dialog instead that
++    // will redirect the user to the regular version of the picker.
++    if (is_glic_version_) {
++      DisplaySigninErrorDialog(
++          /*profile_path=*/base::FilePath(),
++          ForceSigninUIError::ReauthNotSupportedByGlicFlow());
++      OnResetPickerButtons(false);
++      return;
++    }
++
++    g_browser_process->profile_manager()->LoadProfileByPath(
++        entry.GetPath(), /*incognito=*/false,
++        base::BindOnce(&ProfilePickerHandler::OnProfileLoadedForSwitchToReauth,
++                       weak_factory_.GetWeakPtr()));
++    return;
++  }
++
++  // Default profile, not yet active, fresh sign in is allowed as the profile
++  // was not used yet. Default profile is the automatically created profile,
++  // initial profile or after deleting the last profile for example.
++  if (entry.GetActiveTime().is_null()) {
++    // Triggers a fresh sign in via profile picker without existing email
++    // address.
++    std::vector<StepSwitchFinishedCallback> callbacks;
++    callbacks.emplace_back(
++        base::BindOnce(&ProfilePickerHandler::OnLoadSigninFinished,
++                       weak_factory_.GetWeakPtr()));
++    callbacks.emplace_back(
++        base::BindOnce(&ProfilePickerHandler::OnResetPickerButtons,
++                       weak_factory_.GetWeakPtr()));
++    ProfilePicker::SwitchToSignIn(
++        entry.GetPath(),
++        CombineCallbacks<StepSwitchFinishedCallback, bool>(std::move(callbacks))
++            .value());
++    return;
++  }
++
++  // Remaining active profiles: those cannot be reauthed or signed in to.
++
++  // Do not allow users to sign in to a pre-existing locked profile, as this may
++  // force unexpected profile data merge.
++  DisplaySigninErrorDialog(
++      /*profile_path=*/base::FilePath(),
++      ForceSigninUIError::ReauthNotAllowed());
++  OnResetPickerButtons(false);
++}
++
++void ProfilePickerHandler::OnProfileLoadedForSwitchToReauth(Profile* profile) {
++  if (!profile) {
++    return;
++  }
++  ProfilePicker::SwitchToReauth(
++      profile,
++      base::BindOnce(&ProfilePickerHandler::OnResetPickerButtons,
++                     weak_factory_.GetWeakPtr()),
++      base::BindOnce(&ProfilePickerHandler::DisplayForceSigninErrorDialog,
++                     weak_factory_.GetWeakPtr(), profile->GetPath()));
++}
++
++void ProfilePickerHandler::DisplaySigninErrorDialog(
++    const base::FilePath& profile_path,
++    const std::variant<ForceSigninUIError, SigninUIError>& error) {
++  AllowJavascript();
++
++  if (std::holds_alternative<ForceSigninUIError>(error)) {
++    CHECK(signin_util::IsForceSigninEnabled());
++    const ForceSigninUIError& force_signin_error =
++        std::get<ForceSigninUIError>(error);
++    DisplayForceSigninErrorDialog(profile_path, force_signin_error);
++    return;
++  }
++
++  const SigninUIError& generic_signin_error = std::get<SigninUIError>(error);
++  CHECK(!generic_signin_error.message().empty());
++  FireWebUIListener(
++      "display-signin-error-dialog",
++      base::Value(SigninErrorUI::GetTitle(generic_signin_error.email())),
++      base::Value(generic_signin_error.message()),
++      base::Value(std::u16string()));
++}
++
++void ProfilePickerHandler::DisplayForceSigninErrorDialog(
++    const base::FilePath& profile_path,
++    const ForceSigninUIError& error) {
++  AllowJavascript();
++  const auto& [title, body] = error.GetErrorTexts();
++  FireWebUIListener("display-signin-error-dialog", base::Value(title),
++                    base::Value(body),
++                    base::Value(profile_path.AsUTF16Unsafe()));
++}
++
++void ProfilePickerHandler::HandleLaunchGuestProfile(
++    const base::ListValue& args) {
++  // TODO(crbug.com/40123459): Add check |IsGuestModeEnabled| once policy
++  // checking has been added to the UI.
++  ProfilePicker::PickProfile(
++      ProfileManager::GetGuestProfilePath(),
++      ProfilePicker::ProfilePickingArgs{.open_settings = false,
++                                        .should_record_startup_metrics = false},
++      base::BindOnce(&ProfilePickerHandler::OnResetPickerButtons,
++                     weak_factory_.GetWeakPtr()));
++}
++
++void ProfilePickerHandler::HandleAskOnStartupChanged(
++    const base::ListValue& list) {
++  if (list.empty() || !list[0].is_bool()) {
++    return;
++  }
++  const bool show_on_startup = list[0].GetBool();
++
++  PrefService* prefs = g_browser_process->local_state();
++  prefs->SetBoolean(prefs::kBrowserShowProfilePickerOnStartup, show_on_startup);
++  RecordAskOnStartupChanged(show_on_startup);
++}
++
++void ProfilePickerHandler::HandleContinueWithoutAccount(
++    const base::ListValue& args) {
++  CHECK_EQ(1U, args.size());
++
++  // profileColor is undefined for the default theme.
++  std::optional<SkColor> profile_color;
++  if (args[0].is_int()) {
++    profile_color = args[0].GetInt();
++  }
++
++  RecordProfilePickerAction(ProfilePickerAction::kLaunchNewProfile);
++  ProfileMetrics::LogProfileAddNewUser(
++      ProfileMetrics::ADD_NEW_PROFILE_PICKER_LOCAL);
++  ProfilePicker::SwitchToSignedOutPostIdentityFlow(profile_color);
++}
++
++void ProfilePickerHandler::HandleGetProfileState(const base::ListValue& args) {
++  AllowJavascript();
++  CHECK_EQ(2U, args.size());
++  const base::Value& callback_id = args[0];
++  const base::Value& profile_path_value = args[1];
++
++  std::optional<base::FilePath> profile_path =
++      base::ValueToFilePath(profile_path_value);
++  auto* entry =
++      profile_path ? g_browser_process->profile_manager()
++                         ->GetProfileAttributesStorage()
++                         .GetProfileAttributesWithPath(*profile_path)
++                   : nullptr;
++  if (!entry) {
++    RejectJavascriptCallback(callback_id, base::Value());
++    return;
++  }
++  float scale = web_ui()->GetDeviceScaleFactor();
++  const ui::ColorProvider* color_provider =
++      web_ui()->GetWebContents()
++          ? &web_ui()->GetWebContents()->GetColorProvider()
++          : nullptr;
++  base::DictValue dict =
++      CreateProfileState(entry, kProfileCardAvatarSize, color_provider, scale);
++  ResolveJavascriptCallback(callback_id, dict);
++}
++
++void ProfilePickerHandler::HandleConfirmProfileSwitch(
++    const base::ListValue& args) {
++  if (args.empty()) {
++    return;
++  }
++  const base::Value& profile_path_value = args[0];
++
++  std::optional<base::FilePath> profile_path =
++      base::ValueToFilePath(profile_path_value);
++  if (!profile_path) {
++    return;
++  }
++
++  // TODO(crbug.com/40751337): remove the profile used for the sign-in
++  // flow.
++  ProfilePicker::PickProfile(
++      *profile_path,
++      ProfilePicker::ProfilePickingArgs{.open_settings = false,
++                                        .should_record_startup_metrics = false},
++      base::BindOnce(&ProfilePickerHandler::OnResetPickerButtons,
++                     weak_factory_.GetWeakPtr()));
++}
++
++void ProfilePickerHandler::HandleCancelProfileSwitch(
++    const base::ListValue& args) {
++  ProfilePicker::CancelSignInFlow();
++}
++
++void ProfilePickerHandler::HandleRemoveProfile(const base::ListValue& args) {
++  CHECK_EQ(1U, args.size());
++  const base::Value& profile_path_value = args[0];
++  std::optional<base::FilePath> profile_path =
++      base::ValueToFilePath(profile_path_value);
++
++  if (!profile_path) {
++    NOTREACHED();
++  }
++
++  RecordProfilePickerAction(ProfilePickerAction::kDeleteProfile);
++  // TODO(crbug.com/576442273): CHECK-exclusion: Convert to a CHECK once we are
++  // confident it won't be triggered.
++  DCHECK(profile_statistics_keep_alive_);
++
++  // Deleting the profile may delete `this` (see See
++  // https://crbug.com/40934491), if the profile picker was shown in a tab. Keep
++  // the `ScopedProfileKeepAlive` until the end of the function, to avoid the
++  // profile being unloaded and reloaded.
++  std::unique_ptr<ScopedProfileKeepAlive> profile_statistics_keep_alive =
++      std::move(profile_statistics_keep_alive_);
++  webui::DeleteProfileAtPath(*profile_path,
++                             ProfileMetrics::DELETE_PROFILE_USER_MANAGER);
++  // Do not use `this` after this point, it may be deleted.
++}
++
++void ProfilePickerHandler::HandleUpdateProfileOrder(
++    const base::ListValue& args) {
++  CHECK_EQ(2U, args.size());
++  CHECK(args[0].is_int());
++  CHECK(args[1].is_int());
++
++  int from_index = args[0].GetInt();
++  int to_index = args[1].GetInt();
++  CHECK(from_index >= 0 && to_index >= 0);
++
++  g_browser_process->profile_manager()
++      ->GetProfileAttributesStorage()
++      .UpdateProfilesOrderPref(from_index, to_index);
++}
++
++void ProfilePickerHandler::HandleCloseProfileStatistics(
++    const base::ListValue& args) {
++  CHECK_EQ(0U, args.size());
++  CHECK(profile_statistics_keep_alive_, base::NotFatalUntil::M162);
++  profile_statistics_keep_alive_.reset();
++}
++
++void ProfilePickerHandler::HandleGetProfileStatistics(
++    const base::ListValue& args) {
++  AllowJavascript();
++  CHECK_EQ(1U, args.size());
++  const base::Value& profile_path_value = args[0];
++  std::optional<base::FilePath> profile_path =
++      base::ValueToFilePath(profile_path_value);
++  if (!profile_path) {
++    return;
++  }
++
++  Profile* profile =
++      g_browser_process->profile_manager()->GetProfileByPath(*profile_path);
++
++  if (profile) {
++    GatherProfileStatistics(profile);
++  } else {
++    g_browser_process->profile_manager()->LoadProfileByPath(
++        *profile_path, false,
++        base::BindOnce(&ProfilePickerHandler::GatherProfileStatistics,
++                       weak_factory_.GetWeakPtr()));
++  }
++}
++
++void ProfilePickerHandler::GatherProfileStatistics(Profile* profile) {
++  if (!profile) {
++    return;
++  }
++
++  profile_statistics_keep_alive_ = std::make_unique<ScopedProfileKeepAlive>(
++      profile, ProfileKeepAliveOrigin::kProfileStatistics);
++
++  ProfileStatisticsFactory::GetForProfile(profile)->GatherStatistics(
++      base::BindRepeating(&ProfilePickerHandler::OnProfileStatisticsReceived,
++                          weak_factory_.GetWeakPtr(), profile->GetPath()));
++}
++
++void ProfilePickerHandler::OnProfileStatisticsReceived(
++    const base::FilePath& profile_path,
++    profiles::ProfileCategoryStats result) {
++  base::DictValue dict;
++  dict.Set("profilePath", base::FilePathToValue(profile_path));
++  base::DictValue stats;
++  // Categories are defined in |kProfileStatisticsCategories|
++  // {"BrowsingHistory", "Passwords", "Bookmarks", "Autofill"}.
++  for (const auto& item : result) {
++    stats.Set(item.category, item.count);
++  }
++  dict.Set("statistics", std::move(stats));
++  FireWebUIListener("profile-statistics-received", dict);
++}
++
++void ProfilePickerHandler::HandleSelectNewAccount(const base::ListValue& args) {
++  AllowJavascript();
++  CHECK_EQ(1U, args.size());
++  std::optional<SkColor> profile_color = args[0].GetIfInt();
++  if (signin_util::IsForceSigninEnabled()) {
++    // Force sign-in policy uses a separate flow that doesn't initialize the
++    // profile color. Generate a new profile color here.
++    profile_color = GenerateNewProfileColor().color;
++  }
++  std::vector<StepSwitchFinishedCallback> callbacks;
++  callbacks.emplace_back(base::BindOnce(
++      &ProfilePickerHandler::OnLoadSigninFinished, weak_factory_.GetWeakPtr()));
++  callbacks.emplace_back(base::BindOnce(
++      &ProfilePickerHandler::OnResetPickerButtons, weak_factory_.GetWeakPtr()));
++  ProfilePicker::SwitchToSignIn(
++      profile_color,
++      CombineCallbacks<StepSwitchFinishedCallback, bool>(std::move(callbacks))
++          .value());
++}
++
++void ProfilePickerHandler::OnLoadSigninFinished(bool success) {
++  AllowJavascript();
++  FireWebUIListener("load-signin-finished", base::Value(success));
++}
++
++void ProfilePickerHandler::OnResetPickerButtons(bool success) {
++  AllowJavascript();
++  FireWebUIListener("reset-picker-buttons", base::Value(success));
++}
++
++void ProfilePickerHandler::PushProfilesList() {
++  CHECK(IsJavascriptAllowed(), base::NotFatalUntil::M162);
++  FireWebUIListener("profiles-list-changed", GetProfilesList());
++}
++
++void ProfilePickerHandler::SetProfilesOrder(
++    const std::vector<ProfileAttributesEntry*>& entries) {
++  profiles_order_.clear();
++  size_t index = 0;
++  for (const ProfileAttributesEntry* entry : entries) {
++    profiles_order_[entry->GetPath()] = index++;
++  }
++}
++
++std::vector<ProfileAttributesEntry*>
++ProfilePickerHandler::GetProfilesAttributesForDisplay() {
++  std::vector<ProfileAttributesEntry*> ordered_entries =
++      g_browser_process->profile_manager()
++          ->GetProfileAttributesStorage()
++          .GetAllProfilesAttributesSortedByLocalProfileNameWithCheck();
++  std::erase_if(ordered_entries, [](const ProfileAttributesEntry* entry) {
++    return entry->IsOmitted();
++  });
++
++  // In Glic version, only allow profile entries that are eligible. This may
++  // cause the returned profile list to be empty, and will display different
++  // strings in the Ui.
++  if (is_glic_version_) {
++    std::erase_if(ordered_entries, [](const ProfileAttributesEntry* entry) {
++      return !entry->IsGlicEligible();
++    });
++  }
++
++  size_t number_of_profiles = ordered_entries.size();
++
++  if (profiles_order_.size() != number_of_profiles) {
++    // Should only happen the first time the function is called.
++    // Profile creation and deletion are handled at
++    // 'OnProfileAdded', 'OnProfileWasRemoved'.
++    CHECK(!profiles_order_.size(), base::NotFatalUntil::M162);
++    SetProfilesOrder(ordered_entries);
++    return ordered_entries;
++  }
++
++  // Vector of nullptr entries.
++  std::vector<ProfileAttributesEntry*> entries(number_of_profiles);
++  for (ProfileAttributesEntry* entry : ordered_entries) {
++    const auto it = profiles_order_.find(entry->GetPath());
++    CHECK(it != profiles_order_.end(), base::NotFatalUntil::M162);
++    size_t index = it->second;
++    CHECK_LT(index, number_of_profiles, base::NotFatalUntil::M162);
++    CHECK(!entries[index], base::NotFatalUntil::M162);
++    entries[index] = entry;
++  }
++
++  return entries;
++}
++
++base::ListValue ProfilePickerHandler::GetProfilesList() {
++  base::ListValue profiles_list;
++
++  std::vector<ProfileAttributesEntry*> entries =
++      GetProfilesAttributesForDisplay();
++  float scale = web_ui()->GetDeviceScaleFactor();
++  const ui::ColorProvider* color_provider =
++      web_ui()->GetWebContents()
++          ? &web_ui()->GetWebContents()->GetColorProvider()
++          : nullptr;
++  for (const ProfileAttributesEntry* entry : entries) {
++    profiles_list.Append(CreateProfileState(entry, kProfileCardAvatarSize,
++                                            color_provider, scale));
++  }
++  return profiles_list;
++}
++
++void ProfilePickerHandler::AddProfileToListAndPushUpdates(
++    const base::FilePath& profile_path) {
++  size_t number_of_profiles = profiles_order_.size();
++  auto it_and_whether_inserted =
++      profiles_order_.insert({profile_path, number_of_profiles});
++  // We shouldn't add the same profile to the list more than once. Use
++  // `insert()` to not corrput the map in case this happens.
++  // https://crbug.com/40759222
++  CHECK(it_and_whether_inserted.second, base::NotFatalUntil::M162);
++
++  MaybeUpdateGuestMode();
++  PushProfilesList();
++}
++
++void ProfilePickerHandler::RemoveProfileFromListAndPushUpdates(
++    const base::FilePath& profile_path) {
++  auto remove_it = profiles_order_.find(profile_path);
++  // Guest and omitted profiles aren't added to the list.
++  // It's possible that a profile gets marked as guest or as omitted after it
++  // had been added to the list. In that case, the profile gets removed from the
++  // list once in `OnProfileIsOmittedChanged()` but not the second time when
++  // `OnProfileWasRemoved()` is called.
++  if (remove_it == profiles_order_.end()) {
++    return;
++  }
++
++  size_t index = remove_it->second;
++  profiles_order_.erase(remove_it);
++  for (auto& it : profiles_order_) {
++    if (it.second > index) {
++      --it.second;
++    }
++  }
++  MaybeUpdateGuestMode();
++  FireWebUIListener("profile-removed", base::FilePathToValue(profile_path));
++}
++
++void ProfilePickerHandler::OnProfileAdded(const base::FilePath& profile_path) {
++  ProfileAttributesEntry* entry =
++      g_browser_process->profile_manager()
++          ->GetProfileAttributesStorage()
++          .GetProfileAttributesWithPath(profile_path);
++  CHECK(entry);
++  if (entry->IsOmitted()) {
++    return;
++  }
++  if (is_glic_version_ && !entry->IsGlicEligible()) {
++    return;
++  }
++
++  AddProfileToListAndPushUpdates(profile_path);
++}
++
++void ProfilePickerHandler::OnProfileWasRemoved(
++    const base::FilePath& profile_path,
++    const std::u16string& profile_name) {
++  CHECK(IsJavascriptAllowed(), base::NotFatalUntil::M162);
++  RemoveProfileFromListAndPushUpdates(profile_path);
++}
++
++void ProfilePickerHandler::OnProfileIsOmittedChanged(
++    const base::FilePath& profile_path) {
++  ProfileAttributesEntry* entry =
++      g_browser_process->profile_manager()
++          ->GetProfileAttributesStorage()
++          .GetProfileAttributesWithPath(profile_path);
++  CHECK(entry);
++  if (entry->IsOmitted() || (is_glic_version_ && !entry->IsGlicEligible())) {
++    RemoveProfileFromListAndPushUpdates(profile_path);
++  } else {
++    AddProfileToListAndPushUpdates(profile_path);
++  }
++}
++
++void ProfilePickerHandler::OnProfileAvatarChanged(
++    const base::FilePath& profile_path) {
++  PushProfilesList();
++}
++
++void ProfilePickerHandler::OnProfileHighResAvatarLoaded(
++    const base::FilePath& profile_path) {
++  PushProfilesList();
++}
++
++void ProfilePickerHandler::OnProfileNameChanged(
++    const base::FilePath& profile_path,
++    const std::u16string& old_profile_name) {
++  PushProfilesList();
++}
++
++void ProfilePickerHandler::OnProfileIsManagedChanged(
++    const base::FilePath& profile_path) {
++  PushProfilesList();
++}
++
++void ProfilePickerHandler::OnProfileSupervisedUserIdChanged(
++    const base::FilePath& profile_path) {
++  MaybeUpdateGuestMode();
++  PushProfilesList();
++}
++
++void ProfilePickerHandler::OnProfileIsGlicEligibleChanged(
++    const base::FilePath& profile_path) {
++  if (!is_glic_version_) {
++    return;
++  }
++
++  ProfileAttributesEntry* entry =
++      g_browser_process->profile_manager()
++          ->GetProfileAttributesStorage()
++          .GetProfileAttributesWithPath(profile_path);
++  CHECK(entry);
++  if (entry->IsOmitted()) {
++    return;
++  }
++
++  if (entry->IsGlicEligible()) {
++    AddProfileToListAndPushUpdates(profile_path);
++  } else {
++    RemoveProfileFromListAndPushUpdates(profile_path);
++  }
++}
++
++void ProfilePickerHandler::OnProfileAiSubscriptionTierUpdated(
++    const base::FilePath& profile_path,
++    int tier) {
++  PushProfilesList();
++}
++
++void ProfilePickerHandler::DidFirstVisuallyNonEmptyPaint() {
++  CHECK(!creation_time_on_startup_.is_null(), base::NotFatalUntil::M162);
++  auto now = base::TimeTicks::Now();
++  base::UmaHistogramTimes("ProfilePicker.StartupTime.FirstPaint",
++                          now - creation_time_on_startup_);
++  startup_metric_utils::GetBrowser().RecordExternalStartupMetric(
++      "ProfilePicker.StartupTime.FirstPaint.FromApplicationStart", now,
++      /*set_non_browser_ui_displayed=*/true);
++  // Stop observing so that the histogram is only recorded once.
++  Observe(nullptr);
++}
++
++void ProfilePickerHandler::OnVisibilityChanged(content::Visibility visibility) {
++  // If the profile picker is hidden, the first paint will be delayed until the
++  // picker is visible again. Stop monitoring the first paint to avoid polluting
++  // the metrics.
++  if (visibility != content::Visibility::VISIBLE) {
++    Observe(nullptr);
++  }
++}
++
++void ProfilePickerHandler::MaybeUpdateGuestMode() {
++  CHECK(IsJavascriptAllowed());
++  FireWebUIListener("guest-mode-availability-updated",
++                    base::Value(profiles::IsGuestModeEnabled()));
++}
++
++void RecordProfilePickerAction(ProfilePickerAction action) {
++  base::UmaHistogramEnumeration("ProfilePicker.UserAction", action);
++}
+diff --git a/chrome/browser/ui/webui/signin/profile_picker_ui.h b/chrome/browser/ui/webui/signin/profile_picker_ui.h
+--- a/chrome/browser/ui/webui/signin/profile_picker_ui.h
++++ b/chrome/browser/ui/webui/signin/profile_picker_ui.h
+@@ -5,15 +5,20 @@
+ #ifndef CHROME_BROWSER_UI_WEBUI_SIGNIN_PROFILE_PICKER_UI_H_
+ #define CHROME_BROWSER_UI_WEBUI_SIGNIN_PROFILE_PICKER_UI_H_
+ 
++#include <variant>
++
+ #include "base/memory/raw_ptr.h"
++#include "build/branding_buildflags.h"
+ #include "chrome/browser/ui/webui/top_chrome/top_chrome_web_ui_controller.h"
+ #include "chrome/common/webui_url_constants.h"
+-#include "components/user_education/webui/help_bubble_handler.h"
+ #include "content/public/browser/web_ui_controller.h"
+ #include "content/public/browser/webui_config.h"
+ #include "content/public/common/url_constants.h"
+ #include "ui/gfx/geometry/size.h"
++#if !BUILDFLAG(HUAZHU_BROWSER)
++#include "components/user_education/webui/help_bubble_handler.h"
+ #include "ui/webui/resources/cr_components/help_bubble/help_bubble.mojom.h"
++#endif
+ 
+ class ProfilePickerHandler;
+ class ForceSigninUIError;
+@@ -29,8 +34,12 @@
+ };
+ 
+ // The WebUI controller for chrome://profile-picker/.
+-class ProfilePickerUI : public TopChromeWebUIController,
+-                        public help_bubble::mojom::HelpBubbleHandlerFactory {
++class ProfilePickerUI
++    : public TopChromeWebUIController
++#if !BUILDFLAG(HUAZHU_BROWSER)
++    , public help_bubble::mojom::HelpBubbleHandlerFactory
++#endif
++{
+  public:
+   explicit ProfilePickerUI(content::WebUI* web_ui);
+   ~ProfilePickerUI() override;
+@@ -38,9 +47,11 @@
+   ProfilePickerUI(const ProfilePickerUI&) = delete;
+   ProfilePickerUI& operator=(const ProfilePickerUI&) = delete;
+ 
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   void BindInterface(
+       mojo::PendingReceiver<help_bubble::mojom::HelpBubbleHandlerFactory>
+           pending_receiver);
++#endif
+ 
+   // Shows a signin error dialog on top of the ProfilePicker.
+   void ShowSigninErrorDialog(
+@@ -53,18 +64,19 @@
+   ProfilePickerHandler* GetProfilePickerHandlerForTesting();
+ 
+  private:
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   // help_bubble::mojom::HelpBubbleHandlerFactory:
+   void CreateHelpBubbleHandler(
+       mojo::PendingRemote<help_bubble::mojom::HelpBubbleClient> client,
+       mojo::PendingReceiver<help_bubble::mojom::HelpBubbleHandler> handler)
+       override;
+ 
+-  // Stored for tests.
+-  raw_ptr<ProfilePickerHandler> profile_picker_handler_ = nullptr;
+-
+   std::unique_ptr<user_education::HelpBubbleHandler> help_bubble_handler_;
+   mojo::Receiver<help_bubble::mojom::HelpBubbleHandlerFactory>
+       help_bubble_handler_factory_receiver_{this};
++#endif
++
++  raw_ptr<ProfilePickerHandler> profile_picker_handler_ = nullptr;
+ 
+   WEB_UI_CONTROLLER_TYPE_DECL();
+ };
+diff --git a/chrome/browser/ui/webui/util/BUILD.gn b/chrome/browser/ui/webui/util/BUILD.gn
+--- a/chrome/browser/ui/webui/util/BUILD.gn
++++ b/chrome/browser/ui/webui/util/BUILD.gn
+@@ -31,6 +31,7 @@
+   deps = [
+     ":util",
+     "//base",
++    "//build:branding_buildflags",
+     "//chrome/browser/picture_in_picture",
+     "//chrome/browser/profiles:profile",
+     "//chrome/browser/ui:browser_window_header",
+diff --git a/chrome/browser/ui/webui/util/webui_util_desktop.cc b/chrome/browser/ui/webui/util/webui_util_desktop.cc
+--- a/chrome/browser/ui/webui/util/webui_util_desktop.cc
++++ b/chrome/browser/ui/webui/util/webui_util_desktop.cc
+@@ -7,6 +7,7 @@
+ #include "base/containers/fixed_flat_map.h"
+ #include "base/containers/map_util.h"
+ #include "base/strings/strcat.h"
++#include "build/branding_buildflags.h"
+ #include "chrome/browser/picture_in_picture/picture_in_picture_window_manager.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/ui/browser_window.h"
+@@ -31,7 +32,9 @@
+ #include "chrome/grit/side_panel_reading_list_code_cache_resources_map.h"
+ #include "chrome/grit/side_panel_shared_code_cache_resources_map.h"
+ #include "chrome/grit/side_panel_tabs_from_other_devices_code_cache_resources_map.h"
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/grit/webui_toolbar_code_cache_resources_map.h"
++#endif
+ #include "content/public/common/content_features.h"
+ #include "ui/webui/resources/grit/webui_code_cache_resources_map.h"
+ #endif  // BUILDFLAG(ENABLE_WEBUI_GENERATE_CODE_CACHE)
+@@ -263,12 +266,14 @@
+           url_to_code_cache_pairs);
+     }
+ 
++#if !BUILDFLAG(HUAZHU_BROWSER)
+     // chrome://webui_toolbar.top-chrome
+     if (features::IsWebUIToolbarEnabled()) {
+       AppendWebUIResourceURLToCodeCachePairs(
+           content::kChromeUIScheme, chrome::kChromeUIWebUIToolbarHost,
+           kWebuiToolbarCodeCacheResources, url_to_code_cache_pairs);
+     }
++#endif
+   }
+ #endif  // BUILDFLAG(ENABLE_WEBUI_GENERATE_CODE_CACHE)
+ 
+diff --git a/chrome/browser/ui/webui/webui_toolbar/BUILD.gn b/chrome/browser/ui/webui/webui_toolbar/BUILD.gn
+--- a/chrome/browser/ui/webui/webui_toolbar/BUILD.gn
++++ b/chrome/browser/ui/webui/webui_toolbar/BUILD.gn
+@@ -4,19 +4,20 @@
+ 
+ assert(!is_android)
+ 
++import("//build/config/chrome_build.gni")
+ import("//mojo/public/tools/bindings/mojom.gni")
+ import("//ui/webui/resources/tools/build_webui.gni")
+ 
+ source_set("webui_toolbar") {
+   sources = [
+     "browser_controls_service.h",
+-    "icon_table.h",
+     "toolbar_ui_service.h",
+     "webui_toolbar_drag_state.h",
+     "webui_toolbar_extensions_container_observer.h",
+     "webui_toolbar_ui.h",
+   ]
+   public_deps = [
++    ":icon_table",
+     "//chrome/browser/ui/webui/metrics_reporter",
+     "//chrome/browser/ui/webui/top_chrome",
+     "//chrome/common:constants",
+@@ -63,16 +64,88 @@
+   ]
+ }
+ 
+-source_set("impl") {
+-  sources = [
+-    "browser_controls_service.cc",
++source_set("icon_table") {
++  sources = [
+     "icon_table.cc",
+-    "toolbar_ui_service.cc",
+-    "webui_toolbar_drag_state.cc",
++    "icon_table.h",
++  ]
++  public_deps = [
++    "//base",
++    "//components/browser_apis/ui_controllers/toolbar:mojom",
++    "//components/browser_apis/ui_controllers/toolbar:types",
++    "//third_party/abseil-cpp:absl",
++    "//ui/base",
++  ]
++  deps = [
++    "adapters",
++    "//build:branding_buildflags",
++    "//chrome/app/vector_icons",
++    "//chrome/browser/glic/browser_ui",
++    "//chrome/browser/glic/resources:grit_grit",
++    "//chrome/browser/ui/webui/util",
++    "//components/omnibox/browser:vector_icons",
++    "//components/vector_icons",
++    "//ui/gfx",
++    "//ui/views",
++  ]
++}
++
++source_set("extensions_container") {
++  sources = [
+     "webui_toolbar_extensions_container.cc",
+     "webui_toolbar_extensions_container.h",
+-    "webui_toolbar_ui.cc",
+-  ]
++  ]
++  public_deps = [
++    ":icon_table",
++    ":webui_toolbar",
++    "//base",
++    "//build:branding_buildflags",
++    "//chrome/browser/ui/toolbar",
++    "//chrome/browser/ui/views/extensions:extensions_container_views",
++    "//components/browser_apis/ui_controllers/toolbar:mojom",
++    "//mojo/public/cpp/bindings",
++    "//ui/base",
++    "//ui/views",
++  ]
++  deps = [
++    "//chrome/browser/extensions",
++    "//chrome/browser/profiles:profile",
++    "//chrome/browser/ui:browser_element_identifiers",
++    "//chrome/browser/ui:ui_features",
++    "//chrome/browser/ui:view_ids",
++    "//chrome/browser/ui/browser_window",
++    "//chrome/browser/ui/extensions",
++    "//chrome/browser/ui/interaction",
++    "//chrome/browser/ui/tabs:tab_strip",
++    "//chrome/browser/ui/user_education",
++    "//chrome/browser/ui/views/extensions:extension_action_delegate_desktop",
++    "//chrome/browser/ui/views/extensions:extensions_menu_coordinator",
++    "//chrome/browser/ui/views/extensions:extensions_menu_view",
++    "//chrome/browser/ui/webui/util",
++    "//chrome/common:constants",
++    "//components/feature_engagement/public",
++    "//components/prefs",
++    "//components/user_education/common",
++    "//content/public/browser",
++    "//extensions/common",
++    "//ui/base/mojom",
++    "//ui/gfx",
++    "//ui/webui/tracked_element",
++  ]
++}
++
++source_set("impl") {
++  sources = [
++    "browser_controls_service.cc",
++    "webui_toolbar_drag_state.cc",
++  ]
++  if (!is_huazhu_browser) {
++    sources += [
++      "toolbar_ui_service.cc",
++      "webui_toolbar_ui.cc",
++    ]
++  }
++  public_deps = [ ":extensions_container" ]
+   deps = [
+     ":layout_css_helper",
+     ":webui_toolbar",
+@@ -83,7 +156,6 @@
+     "//chrome/browser/extensions",
+     "//chrome/browser/glic/browser_ui",
+     "//chrome/browser/glic/resources:grit_grit",
+-    "//chrome/browser/resources/webui_toolbar:resources_grit",
+     "//chrome/browser/resources/webui_toolbar_shared:resources_grit",
+     "//chrome/browser/ui:browser_element_identifiers",
+     "//chrome/browser/ui:ui_features",
+@@ -110,6 +182,9 @@
+     "//components/user_education/webui",
+     "//ui/base",
+   ]
++  if (!is_huazhu_browser) {
++    deps += [ "//chrome/browser/resources/webui_toolbar:resources_grit" ]
++  }
+ }
+ 
+ source_set("test_support") {
+diff --git a/chrome/browser/ui/webui/webui_toolbar/webui_toolbar_extensions_container.cc b/chrome/browser/ui/webui/webui_toolbar/webui_toolbar_extensions_container.cc
+--- a/chrome/browser/ui/webui/webui_toolbar/webui_toolbar_extensions_container.cc
++++ b/chrome/browser/ui/webui/webui_toolbar/webui_toolbar_extensions_container.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/ui/webui/webui_toolbar/webui_toolbar_extensions_container.h"
++
++#include "build/branding_buildflags.h"
+ 
+ #include <optional>
+ #include <utility>
+@@ -19,15 +21,19 @@
+ #include "chrome/browser/ui/browser_element_identifiers.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ #include "chrome/browser/ui/extensions/extension_action_view_model.h"
++#include "chrome/browser/ui/interaction/browser_elements.h"
+ #include "chrome/browser/ui/tabs/tab_strip_model.h"
++#include "chrome/browser/ui/view_ids.h"
+ #include "chrome/browser/ui/toolbar/toolbar_actions_model.h"
+ #include "chrome/browser/ui/ui_features.h"
+ #include "chrome/browser/ui/user_education/browser_user_education_interface.h"
+ #include "chrome/browser/ui/views/extensions/extension_action_delegate_desktop.h"
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/ui/views/extensions/extensions_menu_coordinator.h"
++#endif
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/ui/views/extensions/extensions_menu_view.h"
+-#include "chrome/browser/ui/views/frame/browser_view.h"
+-#include "chrome/browser/ui/views/toolbar/toolbar_view.h"
++#endif
+ #include "chrome/browser/ui/webui/util/image_util.h"
+ #include "chrome/browser/ui/webui/webui_toolbar/icon_table.h"
+ #include "chrome/common/pref_names.h"
+@@ -205,28 +211,60 @@
+ WebUIToolbarExtensionsContainer::AnchoredWidget::operator=(AnchoredWidget&&) =
+     default;
+ 
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ WebUIToolbarExtensionsContainer::WebUIToolbarExtensionsContainer(
+     BrowserWindowInterface& browser,
+     views::Widget* widget,
+     base::WeakPtr<content::WebContents> web_contents,
+     webui_toolbar::IconTable* icon_table,
+     bool push_icon_table_updates)
+-    : browser_(browser),
++    : WebUIToolbarExtensionsContainer(browser, widget, std::move(web_contents),
++                                      icon_table, push_icon_table_updates,
++                                      {}, {}) {}
++#endif
++
++WebUIToolbarExtensionsContainer::WebUIToolbarExtensionsContainer(
++    BrowserWindowInterface& browser,
++    views::Widget* widget,
++    base::RepeatingClosure toggle_menu,
++    base::RepeatingClosure close_menu)
++    : WebUIToolbarExtensionsContainer(browser, widget, {}, nullptr, false,
++                                      std::move(toggle_menu),
++                                      std::move(close_menu)) {
++  CHECK(toggle_menu_);
++  CHECK(close_menu_);
++}
++
++WebUIToolbarExtensionsContainer::WebUIToolbarExtensionsContainer(
++    BrowserWindowInterface& browser,
++    views::Widget* widget,
++    base::WeakPtr<content::WebContents> web_contents,
++    webui_toolbar::IconTable* icon_table,
++    bool push_icon_table_updates,
++    base::RepeatingClosure toggle_menu,
++    base::RepeatingClosure close_menu)
++    : toggle_menu_(std::move(toggle_menu)),
++      close_menu_(std::move(close_menu)),
++      browser_(browser),
+       widget_(widget),
+       web_contents_(web_contents),
+       push_icon_table_updates_(push_icon_table_updates),
+       icon_table_(icon_table),
+-      model_(*ToolbarActionsModel::Get(browser.GetProfile())),
+-      extensions_menu_coordinator_(
+-          base::FeatureList::IsEnabled(
++      model_(*ToolbarActionsModel::Get(browser.GetProfile()))
++#if !BUILDFLAG(HUAZHU_BROWSER)
++      , extensions_menu_coordinator_(
++          !toggle_menu_ && base::FeatureList::IsEnabled(
+               extensions_features::kExtensionsMenuAccessControl)
+               ? std::make_unique<ExtensionsMenuCoordinator>(&browser, this)
+-              : nullptr) {
++              : nullptr)
++#endif
++{
+   CreateActions();
+   observe_actions_.Observe(&model_.get());
+ }
+ 
+ WebUIToolbarExtensionsContainer::~WebUIToolbarExtensionsContainer() {
++  HideActivePopup();
+   for (const auto& [_, action] : actions_) {
+     action->model()->UnregisterCommand();
+   }
+@@ -249,6 +287,7 @@
+ 
+ void WebUIToolbarExtensionsContainer::SetObserver(
+     WebUIToolbarExtensionsContainerObserver* observer) {
++  CHECK(!observer || icon_table_);
+   CHECK(!page_);
+   observer_ = observer;
+ }
+@@ -267,12 +306,18 @@
+ }
+ 
+ void WebUIToolbarExtensionsContainer::CloseExtensionsMenuIfOpen() {
++  if (close_menu_) {
++    close_menu_.Run();
++    return;
++  }
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   if (extensions_menu_coordinator_ &&
+       extensions_menu_coordinator_->IsShowing()) {
+     extensions_menu_coordinator_->Hide();
+   } else if (ExtensionsMenuView::IsShowing()) {
+     ExtensionsMenuView::Hide();
+   }
++#endif
+ }
+ 
+ bool WebUIToolbarExtensionsContainer::ShowToolbarActionPopupForAPICall(
+@@ -297,6 +342,11 @@
+ }
+ 
+ void WebUIToolbarExtensionsContainer::ToggleExtensionsMenu() {
++  if (toggle_menu_) {
++    toggle_menu_.Run();
++    return;
++  }
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   if (extensions_menu_coordinator_ &&
+       extensions_menu_coordinator_->IsShowing()) {
+     extensions_menu_coordinator_->Hide();
+@@ -314,6 +364,7 @@
+         views::BubbleAnchor(GetExtensionsMenuButtonAnchor()), &browser_.get(),
+         this, this);
+   }
++#endif
+ }
+ 
+ bool WebUIToolbarExtensionsContainer::HasAnyExtensions() const {
+@@ -525,10 +576,14 @@
+   if (ui::TrackedElement* anchor = GetExtensionsMenuButtonAnchor()) {
+     return views::BubbleAnchor(anchor);
+   }
+-  if (BrowserView* browser_view =
+-          BrowserView::GetBrowserViewForBrowser(&browser_.get())) {
+-    if (browser_view->toolbar()) {
+-      return views::BubbleAnchor(browser_view->toolbar());
++  if (auto* elements = BrowserElements::From(&browser_.get())) {
++    if (auto* menu = elements->GetElement(kExtensionsMenuButtonElementId)) {
++      return views::BubbleAnchor(menu);
++    }
++  }
++  if (auto* contents = GetWidget()->GetContentsView()) {
++    if (auto* toolbar = contents->GetViewByID(VIEW_ID_TOOLBAR)) {
++      return views::BubbleAnchor(toolbar);
+     }
+   }
+   return views::BubbleAnchor(GetWidget()->GetRootView());
+@@ -609,6 +664,7 @@
+ void WebUIToolbarExtensionsContainer::Bind(
+     mojo::PendingRemote<extensions_bar::mojom::Page> page,
+     mojo::PendingReceiver<extensions_bar::mojom::PageHandler> receiver) {
++  CHECK(icon_table_);
+   CHECK(!observer_);
+   receiver_.reset();
+   receiver_.Bind(std::move(receiver));
+@@ -847,6 +903,13 @@
+     views::Widget* widget,
+     const std::string& extension_id) {
+   ui::TrackedElement* anchor = GetExtensionAnchor(extension_id);
++  if (!anchor && toggle_menu_) {
++    if (auto* bubble = widget->widget_delegate()->AsBubbleDialogDelegate()) {
++      bubble->SetAnchor(GetExtensionsButtonAnchor());
++    }
++    widget->Show();
++    return;
++  }
+   if (anchor) {
+     anchored_widgets_.emplace_back(widget, extension_id);
+     widget->AddObserver(this);
+diff --git a/chrome/browser/ui/webui/webui_toolbar/webui_toolbar_extensions_container.h b/chrome/browser/ui/webui/webui_toolbar/webui_toolbar_extensions_container.h
+--- a/chrome/browser/ui/webui/webui_toolbar/webui_toolbar_extensions_container.h
++++ b/chrome/browser/ui/webui/webui_toolbar/webui_toolbar_extensions_container.h
+@@ -8,10 +8,12 @@
+ #include <map>
+ #include <string_view>
+ 
++#include "base/functional/callback.h"
+ #include "base/gtest_prod_util.h"
+ #include "base/memory/weak_ptr.h"
+ #include "base/observer_list_types.h"
+ #include "base/scoped_observation.h"
++#include "build/branding_buildflags.h"
+ #include "chrome/browser/ui/toolbar/toolbar_actions_model.h"
+ #include "chrome/browser/ui/views/extensions/extensions_container_views.h"
+ #include "chrome/browser/ui/webui/webui_toolbar/webui_toolbar_extensions_container_observer.h"
+@@ -41,6 +43,7 @@
+       public extensions_bar::mojom::PageHandler,
+       public views::WidgetObserver {
+  public:
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   // `push_icon_table_updates` controls whether this instance is responsible for
+   // pushing IconTable updates via Mojo.
+   WebUIToolbarExtensionsContainer(
+@@ -49,6 +52,12 @@
+       base::WeakPtr<content::WebContents> web_contents,
+       webui_toolbar::IconTable* icon_table,
+       bool push_icon_table_updates);
++#endif
++  WebUIToolbarExtensionsContainer(
++      BrowserWindowInterface& browser,
++      views::Widget* widget,
++      base::RepeatingClosure toggle_menu,
++      base::RepeatingClosure close_menu);
+   ~WebUIToolbarExtensionsContainer() override;
+ 
+   // Send extensions UI change notifications to `observer`. `Bind()` cannot be
+@@ -148,7 +157,11 @@
+   // Accessors used by ExtensionsMenuTestUtil to drive this container the same
+   // way it drives ExtensionsToolbarDesktop.
+   ExtensionsMenuCoordinator* GetExtensionsMenuCoordinatorForTesting() {
++#if BUILDFLAG(HUAZHU_BROWSER)
++    return nullptr;
++#else
+     return extensions_menu_coordinator_.get();
++#endif
+   }
+   ToolbarActionViewModel* popup_owner_for_testing() { return popup_owner_; }
+   int GetNumberOfActionsForTesting() const { return actions_.size(); }
+@@ -164,6 +177,14 @@
+   FRIEND_TEST_ALL_PREFIXES(WebUIToolbarWebViewBrowserTest, ExtensionAnchoring);
+   FRIEND_TEST_ALL_PREFIXES(WebUIToolbarWebViewBrowserTest,
+                            ShowWidgetForExtension);
++  WebUIToolbarExtensionsContainer(
++      BrowserWindowInterface& browser,
++      views::Widget* widget,
++      base::WeakPtr<content::WebContents> web_contents,
++      webui_toolbar::IconTable* icon_table,
++      bool push_icon_table_updates,
++      base::RepeatingClosure toggle_menu,
++      base::RepeatingClosure close_menu);
+   class ActionInfo;
+   class ContextMenu;
+ 
+@@ -200,6 +221,8 @@
+   // Doesn't consider whether the action is pinned.
+   bool ShouldForceVisibility(const std::string& action_id) const;
+ 
++  const base::RepeatingClosure toggle_menu_;
++  const base::RepeatingClosure close_menu_;
+   const raw_ref<BrowserWindowInterface> browser_;
+   const raw_ptr<views::Widget> widget_;
+   const base::WeakPtr<content::WebContents> web_contents_;
+@@ -220,7 +243,9 @@
+   raw_ptr<ToolbarActionViewModel> popup_owner_ = nullptr;
+ 
+   // Coordinator to show and hide the ExtensionsMenuView.
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   const std::unique_ptr<ExtensionsMenuCoordinator> extensions_menu_coordinator_;
++#endif
+ 
+   raw_ptr<WebUIToolbarExtensionsContainerObserver> observer_ = nullptr;
+ 
+diff --git a/chrome/browser/ui/webui/whats_new/BUILD.gn b/chrome/browser/ui/webui/whats_new/BUILD.gn
+--- a/chrome/browser/ui/webui/whats_new/BUILD.gn
++++ b/chrome/browser/ui/webui/whats_new/BUILD.gn
+@@ -26,18 +26,14 @@
+ 
+   if (is_win || is_mac || is_linux) {
+     sources += [
+-      "whats_new_fetcher.h",
+-      "whats_new_handler.h",
+       "whats_new_interaction_data.cc",
+       "whats_new_interaction_data.h",
+       "whats_new_registrar.h",
+       "whats_new_storage_service_impl.h",
+-      "whats_new_ui.h",
+     ]
+     public_deps += [
+       "//chrome/browser:browser_process",
+       "//chrome/browser/glic",
+-      "//chrome/browser/ui/webui/whats_new:mojo_bindings",
+       "//chrome/common:constants",
+       "//components/lens:features",
+       "//components/prefs",
+@@ -49,6 +45,10 @@
+       "//ui/webui",
+       "//ui/webui/resources/js/browser_command:mojo_bindings",
+     ]
++  }
++  if ((is_win || is_mac || is_linux) && !is_huazhu_browser) {
++    sources += [ "whats_new_fetcher.h", "whats_new_handler.h", "whats_new_ui.h" ]
++    public_deps += [ ":mojo_bindings" ]
+   }
+ }
+ 
+@@ -74,15 +74,11 @@
+ 
+   if (is_win || is_mac || is_linux) {
+     sources += [
+-      "whats_new_fetcher.cc",
+-      "whats_new_handler.cc",
+       "whats_new_registrar.cc",
+       "whats_new_storage_service_impl.cc",
+-      "whats_new_ui.cc",
+     ]
+     deps += [
+       "//chrome/browser:global_features",
+-      "//chrome/browser/resources/whats_new:resources",
+       "//chrome/browser/signin",
+       "//chrome/browser/ui:browser_tabstrip",
+       "//chrome/browser/ui/hats",
+@@ -99,18 +95,26 @@
+       "//ui/webui",
+     ]
+   }
++  if ((is_win || is_mac || is_linux) && !is_huazhu_browser) {
++    sources += [ "whats_new_fetcher.cc", "whats_new_handler.cc", "whats_new_ui.cc" ]
++    deps += [ "//chrome/browser/resources/whats_new:resources" ]
++  }
+ }
+ 
+ if (is_linux || is_mac || is_win) {
+   source_set("unit_tests") {
+     testonly = true
+     sources = [
+-      "whats_new_handler_unittest.cc",
+       "whats_new_registrar_unittest.cc",
+       "whats_new_storage_service_impl_unittest.cc",
+     ]
+-    deps = [
+-      ":mojo_bindings",
++    if (!is_huazhu_browser) {
++      sources += [ "whats_new_handler_unittest.cc" ]
++      deps = [ ":mojo_bindings" ]
++    } else {
++      deps = []
++    }
++    deps += [
+       ":whats_new",
+       "//base",
+       "//base/test:test_support",
+@@ -142,7 +146,10 @@
+   source_set("browser_tests") {
+     testonly = true
+     defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
+-    sources = [ "whats_new_fetcher_browsertest.cc" ]
++    sources = []
++    if (!is_huazhu_browser) {
++      sources += [ "whats_new_fetcher_browsertest.cc" ]
++    }
+     deps = [
+       ":whats_new",
+       "//base",
+@@ -163,7 +170,7 @@
+ source_set("interactive_ui_tests") {
+   testonly = true
+   defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
+-  if (!is_android && !is_chromeos) {
++  if (!is_android && !is_chromeos && !is_huazhu_browser) {
+     sources = [ "whats_new_fetcher_interactive_uitest.cc" ]
+     deps = [
+       ":whats_new",
+diff --git a/chrome/browser/ui/webui/whats_new/whats_new_storage_service_impl.cc b/chrome/browser/ui/webui/whats_new/whats_new_storage_service_impl.cc
+--- a/chrome/browser/ui/webui/whats_new/whats_new_storage_service_impl.cc
++++ b/chrome/browser/ui/webui/whats_new/whats_new_storage_service_impl.cc
+@@ -8,8 +8,16 @@
+ #include "chrome/browser/browser_process.h"
+ #include "chrome/common/chrome_version.h"
+ #include "chrome/common/pref_names.h"
++#include "components/prefs/pref_registry_simple.h"
+ 
+ namespace whats_new {
++
++void WhatsNewStorageServiceImpl::RegisterLocalStatePrefs(PrefRegistrySimple* registry) {
++  registry->RegisterDictionaryPref(prefs::kWhatsNewEditionUsed);
++  registry->RegisterListPref(prefs::kWhatsNewFirstEnabledOrder);
++  registry->RegisterIntegerPref(prefs::kWhatsNewVersionUsed, 0);
++}
++
+ const base::ListValue& WhatsNewStorageServiceImpl::ReadModuleData() const {
+   const base::ListValue& editions = g_browser_process->local_state()->GetList(
+       prefs::kWhatsNewFirstEnabledOrder);
+diff --git a/chrome/browser/ui/webui/whats_new/whats_new_storage_service_impl.h b/chrome/browser/ui/webui/whats_new/whats_new_storage_service_impl.h
+--- a/chrome/browser/ui/webui/whats_new/whats_new_storage_service_impl.h
++++ b/chrome/browser/ui/webui/whats_new/whats_new_storage_service_impl.h
+@@ -11,9 +11,13 @@
+ #include "components/prefs/scoped_user_pref_update.h"
+ #include "components/user_education/webui/whats_new_storage_service.h"
+ 
++class PrefRegistrySimple;
++
+ namespace whats_new {
+ class WhatsNewStorageServiceImpl : public WhatsNewStorageService {
+  public:
++  static void RegisterLocalStatePrefs(PrefRegistrySimple* registry);
++
+   WhatsNewStorageServiceImpl() = default;
+   ~WhatsNewStorageServiceImpl() override;
+ 
+diff --git a/chrome/browser/ui/webui/whats_new/whats_new_ui.cc b/chrome/browser/ui/webui/whats_new/whats_new_ui.cc
+--- a/chrome/browser/ui/webui/whats_new/whats_new_ui.cc
++++ b/chrome/browser/ui/webui/whats_new/whats_new_ui.cc
+@@ -14,7 +14,6 @@
+ #include "chrome/browser/ui/webui/browser_command/browser_command_handler.h"
+ #include "chrome/browser/ui/webui/whats_new/whats_new_handler.h"
+ #include "chrome/browser/ui/webui/whats_new/whats_new_util.h"
+-#include "chrome/common/pref_names.h"
+ #include "chrome/common/webui_url_constants.h"
+ #include "chrome/grit/generated_resources.h"
+ #include "chrome/grit/theme_resources.h"
+@@ -68,12 +67,6 @@
+ }
+ 
+ // static
+-void WhatsNewUI::RegisterLocalStatePrefs(PrefRegistrySimple* registry) {
+-  registry->RegisterDictionaryPref(prefs::kWhatsNewEditionUsed);
+-  registry->RegisterListPref(prefs::kWhatsNewFirstEnabledOrder);
+-  registry->RegisterIntegerPref(prefs::kWhatsNewVersionUsed, 0);
+-}
+-
+ WhatsNewUI::WhatsNewUI(content::WebUI* web_ui)
+     : ui::MojoWebUIController(web_ui, /*enable_chrome_send=*/true),
+       content::WebContentsObserver(web_ui->GetWebContents()),
+diff --git a/chrome/browser/ui/webui/whats_new/whats_new_ui.h b/chrome/browser/ui/webui/whats_new/whats_new_ui.h
+--- a/chrome/browser/ui/webui/whats_new/whats_new_ui.h
++++ b/chrome/browser/ui/webui/whats_new/whats_new_ui.h
+@@ -8,7 +8,6 @@
+ #include "base/memory/raw_ptr.h"
+ #include "base/memory/scoped_refptr.h"
+ #include "chrome/browser/ui/webui/whats_new/whats_new.mojom.h"
+-#include "components/prefs/pref_registry_simple.h"
+ #include "content/public/browser/web_contents_observer.h"
+ #include "content/public/browser/webui_config.h"
+ #include "mojo/public/cpp/bindings/pending_receiver.h"
+@@ -27,7 +26,6 @@
+ }
+ 
+ class BrowserCommandHandler;
+-class PrefRegistrySimple;
+ class Profile;
+ class WhatsNewHandler;
+ class WhatsNewUI;
+@@ -49,7 +47,6 @@
+   explicit WhatsNewUI(content::WebUI* web_ui);
+   ~WhatsNewUI() override;
+ 
+-  static void RegisterLocalStatePrefs(PrefRegistrySimple* registry);
+ 
+   static scoped_refptr<base::RefCountedMemory> GetFaviconResourceBytes(
+       ui::ResourceScaleFactor scale_factor);
+diff --git a/chrome/browser/ui/webui/whats_new/whats_new_util.cc b/chrome/browser/ui/webui/whats_new/whats_new_util.cc
+--- a/chrome/browser/ui/webui/whats_new/whats_new_util.cc
++++ b/chrome/browser/ui/webui/whats_new/whats_new_util.cc
+@@ -33,7 +33,9 @@
+ #endif
+ 
+ bool IsEnabled() {
+-#if BUILDFLAG(GOOGLE_CHROME_BRANDING) && !BUILDFLAG(IS_CHROMEOS)
++#if BUILDFLAG(HUAZHU_BROWSER)
++  return false;
++#elif BUILDFLAG(GOOGLE_CHROME_BRANDING) && !BUILDFLAG(IS_CHROMEOS)
+   return true;
+ #elif !BUILDFLAG(IS_CHROMEOS)
+   return base::FeatureList::IsEnabled(whats_new::kForceEnabled);
+diff --git a/chrome/chrome_paks.gni b/chrome/chrome_paks.gni
+--- a/chrome/chrome_paks.gni
++++ b/chrome/chrome_paks.gni
+@@ -26,9 +26,12 @@
+   "$root_gen_dir/chrome/side_panel_reading_list_code_cache_resources.pak",
+   "$root_gen_dir/chrome/side_panel_shared_code_cache_resources.pak",
+   "$root_gen_dir/chrome/side_panel_tabs_from_other_devices_code_cache_resources.pak",
+-  "$root_gen_dir/chrome/webui_toolbar_code_cache_resources.pak",
+   "$root_gen_dir/ui/webui/resources/webui_code_cache_resources.pak",
+ ]
++if (!is_huazhu_browser) {
++  _webui_code_cache_paks +=
++      [ "$root_gen_dir/chrome/webui_toolbar_code_cache_resources.pak" ]
++}
+ _webui_code_cache_pak_deps = [
+   "//chrome/browser/resources:code_cache_resources",
+   "//ui/webui/resources:code_cache_resources",
+@@ -148,10 +151,8 @@
+       "$root_gen_dir/chrome/saved_tab_groups_unsupported_resources.pak",
+       "$root_gen_dir/components/autofill/core/browser/geo/autofill_address_rewriter_resources.pak",
+       "$root_gen_dir/components/autofill/core/browser/geo/autofill_alternative_state_name_map_resources.pak",
+-      "$root_gen_dir/components/chrome_urls_resources.pak",
+       "$root_gen_dir/components/components_resources.pak",
+       "$root_gen_dir/components/crashes_resources.pak",
+-      "$root_gen_dir/components/flags_ui_resources.pak",
+       "$root_gen_dir/components/internal_debug_pages_disabled_resources.pak",
+       "$root_gen_dir/components/metrics/metrics_server_urls.pak",
+       "$root_gen_dir/components/safe_browsing_resources.pak",
+@@ -169,14 +170,27 @@
+       "$root_gen_dir/ui/webui/resources/webui_resources.pak",
+     ]
+ 
++    if (!is_huazhu_browser) {
++      sources += [ "$root_gen_dir/components/flags_ui_resources.pak" ]
++    }
++
+     if (enable_webui_ntp) {
+       sources += [
+         "$root_gen_dir/chrome/new_tab_page_instant_resources.pak",
+-        "$root_gen_dir/chrome/new_tab_page_resources.pak",
+         "$root_gen_dir/chrome/new_tab_page_third_party_resources.pak",
+-        "$root_gen_dir/chrome/new_tab_page_untrusted_resources.pak",
+         "$root_gen_dir/chrome/new_tab_shared_resources.pak",
+         "$root_gen_dir/chrome/side_panel_customize_chrome_resources.pak",
++      ]
++    }
++
++    if (!is_huazhu_browser) {
++      sources += [ "$root_gen_dir/components/chrome_urls_resources.pak" ]
++    }
++
++    if (enable_webui_ntp && !is_huazhu_browser) {
++      sources += [
++        "$root_gen_dir/chrome/new_tab_page_resources.pak",
++        "$root_gen_dir/chrome/new_tab_page_untrusted_resources.pak",
+       ]
+     }
+ 
+@@ -283,11 +297,7 @@
+         "$root_gen_dir/chrome/tab_search_resources.pak",
+         "$root_gen_dir/chrome/web_app_internals_resources.pak",
+         "$root_gen_dir/chrome/webnn_internals_resources.pak",
+-        "$root_gen_dir/chrome/webui_browser_resources.pak",
+-        "$root_gen_dir/chrome/webui_gallery_resources.pak",
+-        "$root_gen_dir/chrome/webui_toolbar_resources.pak",
+         "$root_gen_dir/chrome/webui_toolbar_shared_resources.pak",
+-        "$root_gen_dir/chrome/whats_new_resources.pak",
+         "$root_gen_dir/components/headless/command_handler/headless_command_resources.pak",
+         "$root_gen_dir/content/browser/tracing/tracing_resources.pak",
+         "$root_gen_dir/content/traces_internals_resources.pak",
+@@ -300,6 +310,14 @@
+         "//components/headless/command_handler",
+         "//content/browser/tracing:resources",
+       ]
++      if (!is_huazhu_browser) {
++        sources += [
++          "$root_gen_dir/chrome/webui_browser_resources.pak",
++          "$root_gen_dir/chrome/webui_gallery_resources.pak",
++          "$root_gen_dir/chrome/webui_toolbar_resources.pak",
++          "$root_gen_dir/chrome/whats_new_resources.pak",
++        ]
++      }
+       if (is_chrome_branded) {
+         sources += [
+           "$root_gen_dir/chrome/browser/nearby_sharing/internal/icons/nearby_share_internal_icons.pak",
+@@ -507,16 +525,21 @@
+       }
+     }
+     if (!is_android && !is_chromeos) {
+-      sources += [
+-        "$root_gen_dir/chrome/default_browser_modal_resources.pak",
+-        "$root_gen_dir/chrome/intro_resources.pak",
+-        "$root_gen_dir/chrome/profile_picker_resources.pak",
+-      ]
+-      deps += [
+-        "//chrome/browser/resources/default_browser/default_browser_modal:resources",
+-        "//chrome/browser/resources/intro:resources",
+-        "//chrome/browser/resources/signin/profile_picker:resources",
+-      ]
++      if (is_huazhu_browser) {
++        sources += [ "$root_gen_dir/chrome/huazhu_profile_picker_resources.pak" ]
++        deps += [ "//chrome/browser/resources/signin/huazhu_profile_picker:resources" ]
++      } else {
++        sources += [
++          "$root_gen_dir/chrome/intro_resources.pak",
++          "$root_gen_dir/chrome/default_browser_modal_resources.pak",
++          "$root_gen_dir/chrome/profile_picker_resources.pak",
++        ]
++        deps += [
++          "//chrome/browser/resources/intro:resources",
++          "//chrome/browser/resources/default_browser/default_browser_modal:resources",
++          "//chrome/browser/resources/signin/profile_picker:resources",
++        ]
++      }
+     }
+ 
+     if (is_win || is_mac || is_linux || is_chromeos || is_android) {
+@@ -624,12 +647,14 @@
+     }
+ 
+     if (enable_dice_support) {
+-      sources += [
+-        "$root_gen_dir/chrome/feature_showcase_resources.pak",
++      if (!is_huazhu_browser) {
++        sources += [ "$root_gen_dir/chrome/feature_showcase_resources.pak" ]
++        deps += [ "//chrome/browser/resources/feature_showcase:resources" ]
++      }
++      sources += [
+         "$root_gen_dir/chrome/signin_signout_confirmation_resources.pak",
+       ]
+       deps += [
+-        "//chrome/browser/resources/feature_showcase:resources",
+         "//chrome/browser/resources/signin/signout_confirmation:resources",
+       ]
+     }
+@@ -648,7 +673,7 @@
+           [ "//chrome/browser/resources/unexportable_keys_internals:resources" ]
+     }
+ 
+-    if (is_win) {
++    if (is_win && !is_huazhu_browser) {
+       sources += [ "$root_gen_dir/chrome/visual_guided_setter_resources.pak" ]
+       deps += [ "//chrome/browser/resources/default_browser/visual_guided_setter:resources" ]
+     }
+diff --git a/chrome/renderer/BUILD.gn b/chrome/renderer/BUILD.gn
+--- a/chrome/renderer/BUILD.gn
++++ b/chrome/renderer/BUILD.gn
+@@ -3,6 +3,7 @@
+ # found in the LICENSE file.
+ 
+ import("//build/config/buildflags_paint_preview.gni")
++import("//build/config/chrome_build.gni")
+ import("//chrome/common/features.gni")
+ import("//chrome/common/request_header_integrity/buildflags.gni")
+ import("//components/guest_view/buildflags/buildflags.gni")
+@@ -199,8 +200,6 @@
+     "//components/subresource_filter/content/renderer",
+     "//components/subresource_filter/core/common",
+     "//components/supervised_user/core/common:buildflags",
+-    "//components/surface_embed/common",
+-    "//components/surface_embed/renderer",
+     "//components/sync_tab_context:constants",
+     "//components/translate/content/renderer",
+     "//components/translate/core/common",
+@@ -389,9 +388,15 @@
+       "password_manager/remote_actor_credential_sharing_extension.h",
+     ]
+ 
++    if (!is_huazhu_browser) {
++      deps += [
++        "//chrome/renderer/webui_browser",
++        "//components/surface_embed/common",
++        "//components/surface_embed/renderer",
++      ]
++    }
+     deps += [
+       "//chrome/common/read_anything:mojo_bindings",
+-      "//chrome/renderer/webui_browser",
+       "//components/record_replay/content/renderer",
+       "//components/trusted_vault",
+       "//services/screen_ai/buildflags",
+diff --git a/chrome/renderer/chrome_content_renderer_client.cc b/chrome/renderer/chrome_content_renderer_client.cc
+--- a/chrome/renderer/chrome_content_renderer_client.cc
++++ b/chrome/renderer/chrome_content_renderer_client.cc
+@@ -72,7 +72,9 @@
+ #include "chrome/renderer/url_loader_throttle_provider_impl.h"
+ #include "chrome/renderer/v8_unwinder.h"
+ #include "chrome/renderer/websocket_handshake_throttle_provider_impl.h"
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/renderer/webui_browser/webui_browser_renderer_extension.h"
++#endif
+ #include "chrome/renderer/worker_content_settings_client.h"
+ #include "chrome/services/speech/buildflags/buildflags.h"
+ #include "components/autofill/content/renderer/autofill_agent.h"
+@@ -123,8 +125,10 @@
+ #include "components/subresource_filter/content/renderer/subresource_filter_agent.h"
+ #include "components/subresource_filter/content/renderer/unverified_ruleset_dealer.h"
+ #include "components/subresource_filter/core/common/common_features.h"
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "components/surface_embed/common/features.h"
+ #include "components/surface_embed/renderer/create_plugin.h"
++#endif
+ #include "components/variations/net/variations_http_headers.h"
+ #include "components/variations/variations_switches.h"
+ #include "components/version_info/version_info.h"
+@@ -850,7 +854,7 @@
+                                                         associated_interfaces);
+   }
+ 
+-#if !BUILDFLAG(IS_ANDROID)
++#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(HUAZHU_BROWSER)
+   if (base::FeatureList::IsEnabled(features::kWebium)) {
+     WebUIBrowserRendererExtension::Create(render_frame);
+   }
+@@ -982,7 +986,7 @@
+     WebPlugin** plugin) {
+   std::string orig_mime_type = params.mime_type.Utf8();
+ 
+-#if !BUILDFLAG(IS_ANDROID)
++#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(HUAZHU_BROWSER)
+   if (base::FeatureList::IsEnabled(surface_embed::features::kSurfaceEmbed)) {
+     GURL url = render_frame->GetWebFrame()->GetDocument().Url();
+     if (url.SchemeIs(content::kChromeUIScheme) &&
+diff --git a/components/webui/BUILD.gn b/components/webui/BUILD.gn
+--- a/components/webui/BUILD.gn
++++ b/components/webui/BUILD.gn
+@@ -2,14 +2,21 @@
+ # Use of this source code is governed by a BSD-style license that can be
+ # found in the LICENSE file.
+ 
++import("//build/config/chrome_build.gni")
++
+ group("resources") {
+   public_deps = [
+-    "chrome_urls/resources",
+-    "flags/resources",
+     "internal_debug_pages_disabled/resources",
+     "regional_capabilities_internals/resources",
+     "safe_browsing/resources",
+     "user_actions/resources",
+     "version/resources",
+   ]
++
++  if (!is_huazhu_browser) {
++    public_deps += [
++      "chrome_urls/resources",
++      "flags/resources",
++    ]
++  }
+ }
+diff --git a/tools/gritsettings/resource_ids.spec b/tools/gritsettings/resource_ids.spec
+--- a/tools/gritsettings/resource_ids.spec
++++ b/tools/gritsettings/resource_ids.spec
+@@ -816,12 +816,16 @@
+     "META": {"sizes": {"includes": [20],}},
+     "includes": [4950],
+   },
++  "<(SHARED_INTERMEDIATE_DIR)/chrome/browser/resources/signin/huazhu_profile_picker/resources.grd": {
++    "META": {"sizes": {"includes": [8],}},
++    "includes": [4960],
++  },
+   "<(SHARED_INTERMEDIATE_DIR)/chrome/browser/resources/signin/profile_picker/resources.grd": {
+     "META": {"sizes": {"includes": [50],}},
+     "includes": [4960],
+   },
+   "<(SHARED_INTERMEDIATE_DIR)/chrome/browser/resources/signin/resources.grd": {
+-    "META": {"sizes": {"includes": [120],}},
++    "META": {"join": 2, "sizes": {"includes": [120],}},
+     "includes": [4980],
+   },
+   "<(SHARED_INTERMEDIATE_DIR)/chrome/browser/resources/signin/signout_confirmation/resources.grd": {
+diff --git a/ui/webui/resources/tools/build_webui.gni b/ui/webui/resources/tools/build_webui.gni
+--- a/ui/webui/resources/tools/build_webui.gni
++++ b/ui/webui/resources/tools/build_webui.gni
+@@ -623,6 +623,7 @@
+         "//chrome/browser/resources/settings_shared",
+         "//chrome/browser/resources/side_panel/customize_chrome",
+         "//chrome/browser/resources/signin",
++        "//chrome/browser/resources/signin/huazhu_profile_picker",
+         "//chrome/browser/resources/signin/profile_picker",
+         "//chrome/browser/resources/support_tool",
+         "//chrome/browser/resources/tab_search",

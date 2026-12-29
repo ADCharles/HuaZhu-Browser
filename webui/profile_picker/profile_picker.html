@@ -1,0 +1,28 @@
+<!doctype html>
+<html dir="$i18n{textdirection}" lang="$i18n{language}">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
+  <title>华助浏览器</title>
+  <link rel="stylesheet" href="/profile_picker.css">
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <p>华助浏览器</p>
+        <h1 id="title">选择浏览器资料</h1>
+      </div>
+    </header>
+    <ul id="profiles" aria-labelledby="title"></ul>
+    <p id="status" role="status"></p>
+    <footer id="actions"></footer>
+  </main>
+  <dialog id="dialog" aria-labelledby="dialog-title" aria-describedby="dialog-body">
+    <h2 id="dialog-title"></h2>
+    <p id="dialog-body"></p>
+    <form method="dialog" id="dialog-actions"></form>
+  </dialog>
+  <script type="module" src="/profile_picker.js"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="viewport" content="width=device-width">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' chrome://resources; style-src 'self'; img-src 'self' data: chrome://favicon2">
+<title>历史记录</title>
+<link rel="stylesheet" href="/library.css">
+<body class="records-page history-page">
+  <header class="page-header">
+    <h1>历史记录</h1>
+    <label class="search"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" aria-label="搜索历史记录" autocomplete="off" placeholder="搜索历史记录"></label>
+  </header>
+  <div class="page-layout">
+    <main class="page-main">
+      <div id="records" aria-live="polite" aria-busy="true"></div>
+      <div id="history-end" aria-hidden="true"></div>
+    </main>
+  </div>
+  <script type="module" src="/huazhu_history_bridge.js"></script>
+</body>
+</html>

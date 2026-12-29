@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="$i18n{language}" dir="$i18n{textdirection}">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: chrome://favicon2; font-src 'self'; script-src 'self' chrome://resources; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>$i18n{title}</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      background: var(--surface);
+      --surface: #fafafa;
+      --text: #202124;
+      --tile: #efeff1;
+      --hover: #e6e6e8;
+      --ring: #1566cd;
+      font: 14px "Microsoft YaHei UI", "Segoe UI", sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme]) { --surface: #191a1d; --text: #f2f2f3; --tile: #292a2e; --hover: #343539; --ring: #8fc2ff; }
+    }
+    :root[data-theme="dark"] { --surface: #191a1d; --text: #f2f2f3; --tile: #292a2e; --hover: #343539; --ring: #8fc2ff; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--surface); color: var(--text); }
+    main {
+      min-height: 100vh;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      gap: 28px;
+      padding: 32px 16px;
+    }
+    h1 {
+      margin: 0;
+      font: 400 24px/1.25 "Microsoft YaHei UI", "Segoe UI", sans-serif;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    nav { display: grid; width: min(100%, 448px); grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; min-height: 196px; grid-auto-rows: 96px; }
+    nav:not([data-ready]) { visibility: hidden; }
+    nav a {
+      box-sizing: border-box;
+      padding: 10px 4px;
+      display: grid;
+      justify-items: center;
+      align-content: center;
+      gap: 8px;
+      border-radius: 10px;
+      color: inherit;
+      background: transparent;
+      border: 0;
+      min-width: 0;
+      cursor: pointer;
+      font: inherit;
+      font-size: 12px;
+      text-align: center;
+      text-decoration: none;
+    }
+    .label { display: block; min-width: 0; width: 100%; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    nav a:active { background: var(--hover); }
+    nav a:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+    .icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--tile); }
+    .icon::before { content: attr(data-initial); font-size: 18px; }
+    .site-icon img { grid-area: 1 / 1; }
+    nav a:active .icon {
+      transform: scale(.94);
+      background: color-mix(in srgb, currentColor 12%, var(--tile));
+    }
+    .site-icon::before { grid-area: 1 / 1; }
+    .site-icon.has-favicon::before { content: none; }
+    .site-icon img { width: 24px; height: 24px; object-fit: contain; }
+    @media (hover: hover) { nav a:hover { background: var(--hover); } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>$i18n{productName}</h1>
+    <nav aria-label="常用网站"></nav>
+  </main>
+  <script type="module" src="huazhu_new_tab.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+target_cpu = "x64"
+is_huazhu_browser = true
+is_chrome_branded = false
+is_debug = false
+dcheck_always_on = false
+generate_about_credits = true
+is_component_build = false
+symbol_level = 0
+chrome_pgo_phase = 0
+proprietary_codecs = false
+ffmpeg_branding = "Chromium"
+use_remoteexec = false
+optimize_webui = false

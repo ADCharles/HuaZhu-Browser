@@ -1,0 +1,3131 @@
+diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
+--- a/chrome/browser/ui/BUILD.gn
++++ b/chrome/browser/ui/BUILD.gn
+@@ -363,12 +363,12 @@
+       "//chrome/browser/ui/toolbar/cast",
+       "//chrome/browser/ui/toolbar/chrome_labs",
+       "//chrome/browser/ui/user_education",
++      "//chrome/browser/ui/views:bubble_anchor_util_views",
+       "//chrome/browser/ui/views/commerce",
+       "//chrome/browser/ui/views/contextual_tasks",
+       "//chrome/browser/ui/views/download",
+       "//chrome/browser/ui/views/file_system_access",
+       "//chrome/browser/ui/views/frame:app_menu_button_observer",
+-      "//chrome/browser/ui/views/frame:browser_view_header",
+       "//chrome/browser/ui/views/frame:toolbar_button_provider",
+       "//chrome/browser/ui/views/js_optimization",
+       "//chrome/browser/ui/views/location_bar/cookie_controls",
+@@ -393,7 +393,9 @@
+       "//components/skills:features",
+       "//components/spellcheck/browser",
+       "//components/undo",
++      "//content/public/browser",
+       "//extensions/buildflags",
++      "//ui/views",
+     ]
+     if (enable_extensions) {
+       deps += [ "//chrome/browser/ui/extensions" ]
+@@ -401,6 +403,7 @@
+     if (is_mac) {
+       deps += [
+         ":browser_commands_mac",
++        "//chrome/browser/ui/views/frame:browser_view_header",
+         "//chrome/browser:global_keyboard_shortcuts_mac",
+       ]
+     }
+@@ -1432,7 +1435,6 @@
+       "//chrome/browser/ui/tabs:tab_strip",
+       "//chrome/browser/ui/tabs:tab_strip_model_observer",
+       "//chrome/browser/ui/tabs/saved_tab_groups",
+-      "//chrome/browser/ui/views/tabs/dragging",
+       "//chrome/browser/ui/web_applications",
+       "//chrome/browser/ui/web_modal:browser_window_modal_dialog_delegate",
+       "//chrome/browser/ui/webui/signin:login_ui_service",
+diff --git a/chrome/browser/ui/autofill/address_bubbles_controller.cc b/chrome/browser/ui/autofill/address_bubbles_controller.cc
+--- a/chrome/browser/ui/autofill/address_bubbles_controller.cc
++++ b/chrome/browser/ui/autofill/address_bubbles_controller.cc
+@@ -30,7 +30,6 @@
+ #include "chrome/browser/ui/browser_window.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ #include "chrome/browser/ui/desktop_to_mobile_promos/ios_promos_utils.h"
+-#include "chrome/browser/ui/views/frame/browser_view.h"
+ #include "chrome/grit/theme_resources.h"
+ #include "components/application_locale_storage/application_locale_storage.h"
+ #include "components/autofill/content/browser/content_autofill_client.h"
+@@ -43,6 +42,7 @@
+ #include "components/signin/public/identity_manager/account_info.h"
+ #include "components/strings/grit/components_strings.h"
+ #include "components/sync/base/user_selectable_type.h"
++#include "components/tabs/public/tab_interface.h"
+ #include "ui/base/l10n/l10n_util.h"
+ 
+ namespace autofill {
+@@ -58,9 +58,12 @@
+   auto controller = std::make_unique<SaveAddressBubbleController>(
+       delegate, web_contents, profile, save_address_bubble_type);
+ 
+-  return BrowserWindow::FindBrowserWindowWithWebContents(web_contents)
+-      ->GetAutofillBubbleHandler()
+-      ->ShowSaveAddressProfileBubble(web_contents, std::move(controller),
++  auto* window = BrowserWindow::FindBrowserWindowWithWebContents(web_contents);
++  auto* handler = window ? window->GetAutofillBubbleHandler() : nullptr;
++  if (!handler) {
++    return nullptr;
++  }
++  return handler->ShowSaveAddressProfileBubble(web_contents, std::move(controller),
+                                      shown_by_user_gesture);
+ }
+ 
+@@ -72,9 +75,12 @@
+     base::WeakPtr<AddressBubbleControllerDelegate> delegate) {
+   auto update_controller = std::make_unique<UpdateAddressBubbleController>(
+       delegate, web_contents, profile, original_profile);
+-  return BrowserWindow::FindBrowserWindowWithWebContents(web_contents)
+-      ->GetAutofillBubbleHandler()
+-      ->ShowUpdateAddressProfileBubble(
++  auto* window = BrowserWindow::FindBrowserWindowWithWebContents(web_contents);
++  auto* handler = window ? window->GetAutofillBubbleHandler() : nullptr;
++  if (!handler) {
++    return nullptr;
++  }
++  return handler->ShowUpdateAddressProfileBubble(
+           web_contents, std::move(update_controller), shown_by_user_gesture);
+ }
+ 
+@@ -83,9 +89,12 @@
+                                     const AutofillProfile& autofill_profile) {
+   // TODO(crbug.com/381390420): Expose the `AutofillBubbleHandler` in
+   // `BrowserWindowInterface` and use that instead.
+-  return BrowserWindow::FindBrowserWindowWithWebContents(web_contents)
+-      ->GetAutofillBubbleHandler()
+-      ->ShowAddressSignInPromo(web_contents, autofill_profile);
++  auto* window = BrowserWindow::FindBrowserWindowWithWebContents(web_contents);
++  auto* handler = window ? window->GetAutofillBubbleHandler() : nullptr;
++  if (!handler) {
++    return nullptr;
++  }
++  return handler->ShowAddressSignInPromo(web_contents, autofill_profile);
+ }
+ #endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
+ 
+@@ -313,10 +322,11 @@
+ }
+ 
+ void AddressBubblesController::MaybeShowIOSDektopAddressPromo() {
+-  BrowserWindowInterface* browser =
+-      BrowserWindow::FindBrowserWindowWithWebContents(web_contents())
+-          ->AsBrowserView()
+-          ->browser();
++  auto* tab = tabs::TabInterface::MaybeGetFromContents(web_contents());
++  auto* browser = tab ? tab->GetBrowserWindowInterface() : nullptr;
++  if (!browser) {
++    return;
++  }
+ 
+   // Verify if user is eligible for iOS promo, and attempt showing if they are.
+   ios_promos_utils::VerifyIOSPromoEligibility(
+diff --git a/chrome/browser/ui/browser.cc b/chrome/browser/ui/browser.cc
+--- a/chrome/browser/ui/browser.cc
++++ b/chrome/browser/ui/browser.cc
+@@ -108,7 +108,6 @@
+ #include "chrome/browser/ui/tabs/tab_utils.h"
+ #include "chrome/browser/ui/ui_features.h"
+ #include "chrome/browser/ui/unload_controller.h"
+-#include "chrome/browser/ui/views/tabs/dragging/tab_drag_controller.h"
+ #include "chrome/browser/ui/web_applications/app_browser_controller.h"
+ #include "chrome/browser/ui/web_modal/browser_window_modal_dialog_delegate.h"
+ #include "chrome/browser/ui/webui/signin/login_ui_service.h"
+@@ -613,11 +612,7 @@
+ }
+ 
+ void Browser::TabStripEmpty() {
+-  // A touch tab drag session may still be delivering OS touch events to this
+-  // window's native widget. Destroying it mid-gesture would strand the drag, so
+-  // let TabDragController take ownership of closing this browser once the drag
+-  // completes.
+-  if (TabDragController::OnBrowserTabStripEmptyDuringDrag(this)) {
++  if (window_->DeferCloseForTabDrag()) {
+     return;
+   }
+ 
+@@ -747,7 +742,9 @@
+ 
+   // Save what the user's currently typing, so it can be restored when we
+   // switch back to this tab.
+-  window_->GetLocationBar()->SaveStateToContents(contents);
++  if (auto* location_bar = window_->GetLocationBar()) {
++    location_bar->SaveStateToContents(contents);
++  }
+ }
+ 
+ void Browser::OnActiveTabChanged(const TabStripModelChange& change,
+diff --git a/chrome/browser/ui/browser_actions.cc b/chrome/browser/ui/browser_actions.cc
+--- a/chrome/browser/ui/browser_actions.cc
++++ b/chrome/browser/ui/browser_actions.cc
+@@ -168,11 +168,14 @@
+ #include "chrome/browser/ui/ui_features.h"
+ #include "chrome/browser/ui/user_education/browser_user_education_interface.h"
+ #include "chrome/browser/ui/views/app_menu/app_menu_action_item.h"
++#include "chrome/browser/ui/views/bubble_anchor_util_views.h"
+ #include "chrome/browser/ui/views/commerce/discounts_page_action_view_controller.h"
+ #include "chrome/browser/ui/views/contextual_tasks/contextual_tasks_ephemeral_button_controller.h"
+ #include "chrome/browser/ui/views/contextual_tasks/contextual_tasks_ephemeral_button_utils.h"
+ #include "chrome/browser/ui/views/file_system_access/file_system_access_bubble_controller.h"
++#if BUILDFLAG(IS_MAC)
+ #include "chrome/browser/ui/views/frame/browser_view.h"
++#endif
+ #include "chrome/browser/ui/views/frame/toolbar_button_provider.h"
+ #include "chrome/browser/ui/views/js_optimization/js_optimizations_page_action_controller.h"
+ #include "chrome/browser/ui/views/location_bar/cookie_controls/cookie_controls_page_action_controller.h"
+@@ -236,6 +239,7 @@
+ #include "components/sync/base/features.h"
+ #include "components/tabs/public/tab_interface.h"
+ #include "content/public/browser/page_navigator.h"
++#include "content/public/browser/render_widget_host_view.h"
+ #include "extensions/buildflags/buildflags.h"
+ #include "extensions/common/extension_urls.h"
+ #if BUILDFLAG(IS_CHROMEOS)
+@@ -261,8 +265,10 @@
+ #include "ui/gfx/text_utils.h"
+ #include "ui/gfx/vector_icon_types.h"
+ #include "ui/menus/simple_menu_model.h"
++#include "ui/views/focus/focus_manager.h"
+ #include "ui/views/view.h"
+ #include "ui/views/view_class_properties.h"
++#include "ui/views/widget/widget.h"
+ 
+ #if !BUILDFLAG(IS_CHROMEOS)
+ #include "chrome/browser/ui/views/download/bubble/download_toolbar_ui_controller.h"
+@@ -299,6 +305,46 @@
+   }
+   return ui::Accelerator();
+ }
++
++#if !BUILDFLAG(IS_MAC)
++bool RunClipboardCommandInContents(content::WebContents* contents,
++                                   void (content::WebContents::*command)()) {
++  auto* render_view = contents ? contents->GetRenderWidgetHostView() : nullptr;
++  if (!render_view || !render_view->HasFocus()) {
++    return false;
++  }
++  // Execute the edit directly so the page cannot consume a simulated key event.
++  (contents->*command)();
++  return true;
++}
++
++void RunClipboardCommand(BrowserWindowInterface* browser,
++                         int command_id,
++                         void (content::WebContents::*command)()) {
++  if (!browser || !browser->GetWindow()) {
++    return;
++  }
++
++  auto* tab = browser->GetActiveTabInterface();
++  auto* contents = tab ? tab->GetContents() : nullptr;
++  if (contents &&
++      (RunClipboardCommandInContents(contents, command) ||
++       RunClipboardCommandInContents(
++           DevToolsWindow::GetInTabWebContents(contents, nullptr), command))) {
++    return;
++  }
++
++  auto* widget = views::Widget::GetWidgetForNativeWindow(
++      browser->GetWindow()->GetNativeWindow());
++  auto* focus_manager = widget ? widget->GetFocusManager() : nullptr;
++  auto* focused_view = focus_manager ? focus_manager->GetFocusedView() : nullptr;
++  ui::Accelerator accelerator;
++  if (focused_view && focused_view->CanHandleAccelerators() &&
++      GetStandardAcceleratorForCommandId(command_id, &accelerator)) {
++    focused_view->AcceleratorPressed(accelerator);
++  }
++}
++#endif  // !BUILDFLAG(IS_MAC)
+ 
+ void MaybeLogSafetyHubNotificationClicked(
+     BrowserWindowInterface* bwi,
+@@ -918,13 +964,16 @@
+                 if (!bwi) {
+                   return;
+                 }
+-                auto anchor =
+-                    CHECK_DEREF(BrowserView::GetBrowserViewForBrowser(bwi))
+-                        .toolbar_button_provider()
+-                        ->GetBubbleAnchor(kActionShowJsOptimizationsIcon);
+-
+-                bwi->GetActiveTabInterface()
+-                    ->GetTabFeatures()
++                auto* provider = ToolbarButtonProvider::From(bwi);
++                auto anchor = provider
++                    ? provider->GetBubbleAnchor(kActionShowJsOptimizationsIcon)
++                    : bubble_anchor_util::GetPageInfoAnchorConfiguration(bwi)
++                          .anchor;
++                auto* tab = bwi->GetActiveTabInterface();
++                if (anchor.IsNull() || !tab) {
++                  return;
++                }
++                tab->GetTabFeatures()
+                     ->js_optimizations_page_action_controller()
+                     ->ShowBubble(anchor, item);
+               },
+@@ -1596,9 +1645,9 @@
+                 auto* controller =
+                     CookieControlsPageActionController::From(tab);
+                 CHECK(controller);
+-                controller->ExecutePageAction(
+-                    CHECK_DEREF(BrowserView::GetBrowserViewForBrowser(bwi))
+-                        .toolbar_button_provider());
++                if (auto* provider = ToolbarButtonProvider::From(bwi)) {
++                  controller->ExecutePageAction(provider);
++                }
+               },
+               bwi))
+           .SetActionId(kActionShowCookieControls)
+@@ -2134,9 +2183,10 @@
+               [](BrowserWindowInterface* bwi, actions::ActionItem* item,
+                  actions::ActionInvocationContext context) {
+                 ToolbarButtonProvider* toolbar_button_provider =
+-                    CHECK_DEREF(BrowserView::GetBrowserViewForBrowser(bwi))
+-                        .toolbar_button_provider();
+-                CHECK(toolbar_button_provider);
++                    ToolbarButtonProvider::From(bwi);
++                if (!toolbar_button_provider) {
++                  return;
++                }
+ 
+                 views::BubbleAnchor page_action_anchor =
+                     toolbar_button_provider->GetPageActionBubbleAnchor(
+@@ -2265,8 +2315,7 @@
+               [](BrowserWindowInterface* bwi, actions::ActionItem* item,
+                  actions::ActionInvocationContext context) {
+                 auto* toolbar_button_provider =
+-                    CHECK_DEREF(BrowserView::GetBrowserViewForBrowser(bwi))
+-                        .toolbar_button_provider();
++                    ToolbarButtonProvider::From(bwi);
+                 if (toolbar_button_provider) {
+                   toolbar_button_provider->GetPinnedToolbarActions()
+                       ->UpdatePinnedStateAndAnnounce(
+@@ -2288,8 +2337,7 @@
+               [](BrowserWindowInterface* bwi, actions::ActionItem* item,
+                  actions::ActionInvocationContext context) {
+                 auto* toolbar_button_provider =
+-                    CHECK_DEREF(BrowserView::GetBrowserViewForBrowser(bwi))
+-                        .toolbar_button_provider();
++                    ToolbarButtonProvider::From(bwi);
+                 if (toolbar_button_provider) {
+                   toolbar_button_provider->GetPinnedToolbarActions()
+                       ->UpdatePinnedStateAndAnnounce(
+@@ -2380,7 +2428,13 @@
+           base::BindRepeating(
+               [](BrowserWindowInterface* bwi, actions::ActionItem* item,
+                  actions::ActionInvocationContext context) {
++#if BUILDFLAG(IS_MAC)
+                 CHECK_DEREF(BrowserView::GetBrowserViewForBrowser(bwi)).Cut();
++#else
++                base::RecordAction(base::UserMetricsAction("Cut"));
++                RunClipboardCommand(bwi, IDC_CUT,
++                                    &content::WebContents::Cut);
++#endif
+               },
+               bwi))
+           .SetActionId(actions::kActionCut)
+@@ -2397,7 +2451,13 @@
+           base::BindRepeating(
+               [](BrowserWindowInterface* bwi, actions::ActionItem* item,
+                  actions::ActionInvocationContext context) {
++#if BUILDFLAG(IS_MAC)
+                 CHECK_DEREF(BrowserView::GetBrowserViewForBrowser(bwi)).Copy();
++#else
++                base::RecordAction(base::UserMetricsAction("Copy"));
++                RunClipboardCommand(bwi, IDC_COPY,
++                                    &content::WebContents::Copy);
++#endif
+               },
+               bwi))
+           .SetActionId(actions::kActionCopy)
+@@ -2414,7 +2474,13 @@
+           base::BindRepeating(
+               [](BrowserWindowInterface* bwi, actions::ActionItem* item,
+                  actions::ActionInvocationContext context) {
++#if BUILDFLAG(IS_MAC)
+                 CHECK_DEREF(BrowserView::GetBrowserViewForBrowser(bwi)).Paste();
++#else
++                base::RecordAction(base::UserMetricsAction("Paste"));
++                RunClipboardCommand(bwi, IDC_PASTE,
++                                    &content::WebContents::Paste);
++#endif
+               },
+               bwi))
+           .SetActionId(actions::kActionPaste)
+diff --git a/chrome/browser/ui/browser_commands.cc b/chrome/browser/ui/browser_commands.cc
+--- a/chrome/browser/ui/browser_commands.cc
++++ b/chrome/browser/ui/browser_commands.cc
+@@ -482,7 +482,8 @@
+ 
+ void MoveTabsToWindowImpl(BrowserWindowInterface* source,
+                           BrowserWindowInterface* target,
+-                          const std::vector<int>& tab_indices) {
++                          const std::vector<int>& tab_indices,
++                          bool show_target = true) {
+   if (tab_indices.empty()) {
+     return;
+   }
+@@ -531,8 +532,9 @@
+   }
+ 
+   MaybePreserveFocusedGroupInTarget(target_model, source_focused_group);
+-
+-  target->GetWindow()->Show();
++  if (show_target) {
++    target->GetWindow()->Show();
++  }
+ }
+ 
+ BrowserWindowInterface* CreateNewBrowser(BrowserWindowInterface* browser,
+@@ -705,7 +707,10 @@
+       return new_browser->GetTabStripModel()->GetTabForWebContents(raw_new_tab);
+     }
+     default:
+-      BrowserWindow::FromBrowser(browser)->GetLocationBar()->Revert();
++      if (auto* location_bar =
++              BrowserWindow::FromBrowser(browser)->GetLocationBar()) {
++        location_bar->Revert();
++      }
+       return current_tab;
+   }
+ }
+@@ -1348,22 +1353,23 @@
+ }
+ 
+ #if BUILDFLAG(IS_WIN)
++void PostWindowSystemCommand(BrowserWindowInterface* browser, WPARAM command) {
++  const auto window = browser->GetWindow()->GetNativeWindow();
++  if (window && window->GetHost()) {
++    const HWND hwnd = ::GetAncestor(window->GetHost()->GetAcceleratedWidget(),
++                                    GA_ROOT);
++    if (hwnd) {
++      ::PostMessage(hwnd, WM_SYSCOMMAND, command, 0);
++    }
++  }
++}
++
+ void OpenMoveWindow(BrowserWindowInterface* browser) {
+-  HWND hwnd = BrowserView::GetBrowserViewForBrowser(browser)
+-                  ->GetWidget()
+-                  ->GetNativeWindow()
+-                  ->GetHost()
+-                  ->GetAcceleratedWidget();
+-  PostMessage(hwnd, WM_SYSCOMMAND, SC_MOVE, 0);
++  PostWindowSystemCommand(browser, SC_MOVE);
+ }
+ 
+ void OpenSizeWindow(BrowserWindowInterface* browser) {
+-  HWND hwnd = BrowserView::GetBrowserViewForBrowser(browser)
+-                  ->GetWidget()
+-                  ->GetNativeWindow()
+-                  ->GetHost()
+-                  ->GetAcceleratedWidget();
+-  PostMessage(hwnd, WM_SYSCOMMAND, SC_SIZE, 0);
++  PostWindowSystemCommand(browser, SC_SIZE);
+ }
+ #endif  // BUILDFLAG(IS_WIN)
+ 
+@@ -1506,13 +1512,13 @@
+ 
+   // If all selected tabs are pinned, show a confirmation toast if one isn't
+   // already shown.
+-  if (all_selected_tabs_pinned &&
+-      toast_controller->GetCurrentToastId() != ToastId::kClosePinnedTab) {
+-    BrowserView* browser_view = BrowserView::GetBrowserViewForBrowser(browser);
+-    CHECK(browser_view);
+-    ui::Accelerator accelerator;
+-    CHECK(
+-        browser_view->GetAcceleratorForCommandId(IDC_CLOSE_TAB, &accelerator));
++  ui::Accelerator accelerator;
++  const auto* accelerator_provider =
++      BrowserWindow::FromBrowser(browser)->GetAcceleratorProvider();
++  if (all_selected_tabs_pinned && accelerator_provider &&
++      toast_controller->GetCurrentToastId() != ToastId::kClosePinnedTab &&
++      accelerator_provider->GetAcceleratorForCommandId(IDC_CLOSE_TAB,
++                                                        &accelerator)) {
+ 
+     ToastParams params(ToastId::kClosePinnedTab);
+     params.body_string_replacement_params.emplace_back(
+@@ -1772,8 +1778,9 @@
+ 
+ void MoveTabsToExistingWindow(BrowserWindowInterface* source,
+                               BrowserWindowInterface* target,
+-                              const std::vector<int>& tab_indices) {
+-  MoveTabsToWindowImpl(source, target, tab_indices);
++                              const std::vector<int>& tab_indices,
++                              bool show_target) {
++  MoveTabsToWindowImpl(source, target, tab_indices, show_target);
+ }
+ 
+ void MoveGroupToExistingWindow(BrowserWindowInterface* source,
+@@ -2705,7 +2712,12 @@
+ void FocusSearch(BrowserWindowInterface* browser) {
+   // TODO(beng): replace this with FocusLocationBar
+   base::RecordAction(UserMetricsAction("FocusSearch"));
+-  BrowserWindow::FromBrowser(browser)->GetLocationBar()->FocusSearch();
++  auto* window = BrowserWindow::FromBrowser(browser);
++  if (auto* location_bar = window->GetLocationBar()) {
++    location_bar->FocusSearch();
++  } else {
++    window->SetFocusToLocationBar(true);
++  }
+   ActivateWindowAfterFocusCommand(browser);
+ }
+ 
+diff --git a/chrome/browser/ui/browser_commands.h b/chrome/browser/ui/browser_commands.h
+--- a/chrome/browser/ui/browser_commands.h
++++ b/chrome/browser/ui/browser_commands.h
+@@ -191,7 +191,8 @@
+ bool CanDuplicateTabAt(const BrowserWindowInterface* browser, int index);
+ void MoveTabsToExistingWindow(BrowserWindowInterface* source,
+                               BrowserWindowInterface* target,
+-                              const std::vector<int>& tab_indices);
++                              const std::vector<int>& tab_indices,
++                              bool show_target = true);
+ void MoveGroupToExistingWindow(BrowserWindowInterface* source,
+                                BrowserWindowInterface* target,
+                                tab_groups::TabGroupId group);
+diff --git a/chrome/browser/ui/browser_web_contents_delegate/BUILD.gn b/chrome/browser/ui/browser_web_contents_delegate/BUILD.gn
+--- a/chrome/browser/ui/browser_web_contents_delegate/BUILD.gn
++++ b/chrome/browser/ui/browser_web_contents_delegate/BUILD.gn
+@@ -35,7 +35,6 @@
+       "//chrome/browser/ui/exclusive_access",
+       "//chrome/browser/ui/location_bar",
+       "//chrome/browser/ui/views:status_bubble",
+-      "//chrome/browser/ui/views/frame:browser_view_header",
+       "//chrome/browser/ui/views/frame:contents_web_view",
+       "//chrome/browser/ui/web_applications",
+       "//components/find_in_page",
+diff --git a/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc b/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc
+--- a/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc
++++ b/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc
+@@ -51,7 +51,6 @@
+ #include "chrome/browser/ui/tabs/tab_strip_model.h"
+ #include "chrome/browser/ui/tabs/tab_strip_model_delegate.h"
+ #include "chrome/browser/ui/unload_controller.h"
+-#include "chrome/browser/ui/views/frame/browser_view.h"
+ #include "chrome/browser/ui/views/frame/contents_web_view.h"
+ #include "chrome/browser/ui/views/status_bubble_views.h"
+ #include "chrome/browser/ui/web_applications/app_browser_controller.h"
+@@ -1219,10 +1218,7 @@
+ }
+ 
+ void BrowserWebContentsDelegate::SetResizableFromWebAPI(bool resizable) {
+-  // TODO(crbug.com/355026937): Eliminate this BrowserView reference.
+-  if (auto* browser_view = BrowserView::GetBrowserViewForBrowser(&*browser_)) {
+-    browser_view->SetResizableFromWebApi(resizable);
+-  }
++  window_->SetResizableFromWebApi(resizable);
+ }
+ 
+ ui::mojom::WindowShowState BrowserWebContentsDelegate::GetWindowShowState()
+@@ -1396,14 +1392,18 @@
+     page_content_settings_delegate->set_pending_protocol_handler(handler);
+     page_content_settings_delegate->set_previous_protocol_handler(
+         registry->GetHandlerFor(handler.protocol()));
+-    window_->GetLocationBar()->UpdateContentSettingsIcons();
++    if (auto* location_bar = window_->GetLocationBar()) {
++      location_bar->UpdateContentSettingsIcons();
++    }
+     return;
+   }
+ 
+   // Make sure content-setting icon is turned off in case the page does
+   // ungestured and gestured RPH calls.
+   page_content_settings_delegate->ClearPendingProtocolHandler();
+-  window_->GetLocationBar()->UpdateContentSettingsIcons();
++  if (auto* location_bar = window_->GetLocationBar()) {
++    location_bar->UpdateContentSettingsIcons();
++  }
+ 
+   if (registry->registration_mode() ==
+       custom_handlers::RphRegistrationMode::kAutoAccept) {
+diff --git a/chrome/browser/ui/browser_window.h b/chrome/browser/ui/browser_window.h
+--- a/chrome/browser/ui/browser_window.h
++++ b/chrome/browser/ui/browser_window.h
+@@ -301,6 +301,10 @@
+ 
+   // Called when the associated window's tab dragging status changed.
+   virtual void TabDraggingStatusChanged(bool is_dragging) = 0;
++
++  // Lets a window finish an active tab drag before closing its empty tab
++  // strip. A window returning true must arrange its eventual close.
++  virtual bool DeferCloseForTabDrag();
+ 
+   // Called when a link is opened in the window from a user gesture.
+   // Link will be opened with |disposition|.
+@@ -486,7 +490,9 @@
+   // supported in IWAs.
+   virtual bool IsUnframedModeEnabled() const = 0;
+ 
+-  // Returns the overall resizability of the `BrowserView` when considering
++  virtual void SetResizableFromWebApi(std::optional<bool> resizable);
++
++  // Returns the overall resizability of the window when considering
+   // both the value set by the `window.setResizable(bool)` API and browser's
+   // "native" resizability.
+   virtual bool GetCanResize() = 0;
+diff --git a/chrome/browser/ui/browser_window/BUILD.gn b/chrome/browser/ui/browser_window/BUILD.gn
+--- a/chrome/browser/ui/browser_window/BUILD.gn
++++ b/chrome/browser/ui/browser_window/BUILD.gn
+@@ -34,6 +34,7 @@
+     ]
+     public_deps += [
+       "//base",
++      "//build:branding_buildflags",
+       "//chrome/common:buildflags",
+       "//extensions/buildflags",
+       "//ui/base:types",
+diff --git a/chrome/browser/ui/browser_window/internal/BUILD.gn b/chrome/browser/ui/browser_window/internal/BUILD.gn
+--- a/chrome/browser/ui/browser_window/internal/BUILD.gn
++++ b/chrome/browser/ui/browser_window/internal/BUILD.gn
+@@ -176,6 +176,7 @@
+       "//components/profile_metrics",
+       "//components/saved_tab_groups/public",
+       "//components/search",
++      "//ui/views",
+     ]
+ 
+     if (is_win || is_mac) {
+diff --git a/chrome/browser/ui/browser_window/internal/browser_window_features.cc b/chrome/browser/ui/browser_window/internal/browser_window_features.cc
+--- a/chrome/browser/ui/browser_window/internal/browser_window_features.cc
++++ b/chrome/browser/ui/browser_window/internal/browser_window_features.cc
+@@ -4,11 +4,13 @@
+ 
+ #include "chrome/browser/ui/browser_window/public/browser_window_features.h"
+ 
++#include "build/branding_buildflags.h"
+ #include <memory>
+ 
+ #include "base/check_is_test.h"
+ #include "base/containers/to_vector.h"
+ #include "base/feature_list.h"
++#include "base/functional/bind.h"
+ #include "base/memory/ptr_util.h"
+ #include "base/metrics/histogram_functions.h"
+ #include "base/no_destructor.h"
+@@ -128,12 +130,18 @@
+ #include "chrome/browser/ui/views/data_sharing/data_sharing_bubble_controller.h"
+ #include "chrome/browser/ui/views/extensions/extension_keybinding_registry_views.h"
+ #include "chrome/browser/ui/views/frame/browser_view.h"
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/ui/views/frame/contents_border_controller.h"
++#endif
++#include "chrome/browser/ui/views/frame/contents_container_view.h"
+ #include "chrome/browser/ui/views/frame/contents_web_view.h"
++#include "chrome/browser/ui/views/frame/scrim_view.h"
+ #include "chrome/browser/ui/views/frame/find_bar_owner_views.h"
+ #include "chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.h"
+ #include "chrome/browser/ui/views/frame/multi_contents_view.h"
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/ui/views/frame/scrim_view_controller.h"
++#endif
+ #include "chrome/browser/ui/views/fullscreen_control/fullscreen_control_host.h"
+ #include "chrome/browser/ui/views/incognito_clear_browsing_data_dialog_coordinator.h"
+ #include "chrome/browser/ui/views/interaction/browser_elements_views.h"
+@@ -167,13 +175,16 @@
+ #include "chrome/browser/ui/web_applications/app_browser_controller.h"
+ #include "chrome/browser/ui/web_applications/web_app_launch_utils.h"
+ #include "chrome/browser/ui/web_modal/browser_window_modal_dialog_delegate.h"
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/ui/webui_browser/browser_elements_webui_browser.h"
+ #include "chrome/browser/ui/webui_browser/find_bar_owner_webui_browser.h"
++#endif
+ #include "chrome/browser/ui/webui_browser/webui_browser.h"
+-#include "chrome/browser/ui/webui_browser/webui_browser_exclusive_access_context.h"
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/ui/webui_browser/webui_browser_side_panel_ui.h"
+ #include "chrome/browser/ui/webui_browser/webui_browser_window.h"
+ #include "chrome/browser/ui/webui_browser/zoom_bubble_manager_webui_browser.h"
++#endif
+ #include "chrome/browser/ui/window_feature_controller/window_feature_controller.h"
+ #include "chrome/browser/ui/window_metadata/window_metadata_controller.h"
+ #include "chrome/browser/ui/zoom/browser_window_zoom_observer.h"
+@@ -204,6 +215,7 @@
+ #include "extensions/buildflags/buildflags.h"
+ #include "extensions/common/extension_features.h"
+ #include "ui/views/interaction/element_highlighter_views.h"
++#include "ui/views/widget/widget.h"
+ 
+ #if BUILDFLAG(ENABLE_EXTENSIONS)
+ #include "chrome/browser/extensions/extension_browser_window_helper.h"
+@@ -226,7 +238,9 @@
+ #endif
+ 
+ #if BUILDFLAG(IS_WIN)
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/ui/views/frame/windows_taskbar_icon_updater.h"
++#endif
+ #endif
+ 
+ #if BUILDFLAG(IS_CHROMEOS)
+@@ -346,12 +360,15 @@
+   browser_animation_controller_->AddAnimationProvider(
+       std::make_unique<OrganizerPanelAnimations>());
+ 
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   if (webui_browser::IsWebUIBrowserEnabled() &&
+       browser->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL) {
+     browser_elements_ =
+         GetUserDataFactory().CreateInstance<BrowserElementsWebUiBrowser>(
+             *browser, *browser);
+-  } else {
++  } else
++#endif
++  {
+     browser_elements_ =
+         GetUserDataFactory().CreateInstance<BrowserElementsViewsImpl>(*browser,
+                                                                       *browser);
+@@ -662,16 +679,15 @@
+   // Foundational state used throughout this function. Computed/assigned early
+   // so the alphabetical sections below can rely on them.
+   Profile* const profile = browser_->GetProfile();
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   BrowserView* const browser_view =
+       BrowserView::GetBrowserViewForBrowser(browser);
+   WebUIBrowserWindow* const webui_browser_window =
+       WebUIBrowserWindow::FromBrowser(browser);
+-  views::FocusManager* focus_manager = nullptr;
+-  if (browser_view) {
+-    focus_manager = browser_view->GetFocusManager();
+-  } else if (webui_browser_window) {
+-    focus_manager = webui_browser_window->widget()->GetFocusManager();
+-  }
++#endif
++  auto* window_widget = views::Widget::GetWidgetForNativeWindow(
++      browser->GetWindow()->GetNativeWindow());
++  auto* focus_manager = window_widget ? window_widget->GetFocusManager() : nullptr;
+ 
+   // ---------------------------------------------------------------------------
+   // Members owned by all browser window types (please keep this list ordered
+@@ -685,6 +701,7 @@
+           *browser, *browser, *profile,
+           IdentityManagerFactory::GetForProfile(profile));
+ 
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   if (browser_view) {
+     bookmark_bar_controller_->SetDelegate(browser_view);
+   } else if (webui_browser_window) {
+@@ -701,10 +718,12 @@
+     browser_focus_controller_ =
+         GetUserDataFactory().CreateInstance<BrowserFocusControllerWebUI>(
+             *browser, browser->GetWindow(), browser->GetUnownedUserDataHost());
+-  } else {
++  } else
++#endif
++  {
+     browser_focus_controller_ =
+-        GetUserDataFactory().CreateInstance<StubBrowserFocusController>(
+-            *browser, browser->GetWindow(), browser->GetUnownedUserDataHost());
++        GetUserDataFactory().CreateInstance<BrowserContentsFocusController>(
++            *browser, *browser);
+   }
+ 
+   browser_select_file_dialog_controller_ =
+@@ -718,6 +737,7 @@
+           *browser, *browser, *tab_strip_model_,
+           *BrowserWindow::FromBrowser(browser), *bookmark_bar_controller_);
+ 
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   if (browser_view) {
+     color_provider_browser_helper_ =
+         std::make_unique<ColorProviderBrowserHelper>(
+@@ -733,15 +753,30 @@
+     if (browser_->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL ||
+         browser_->GetType() == BrowserWindowInterface::Type::TYPE_POPUP ||
+         browser_view->GetIsWebAppType()) {
++      using Controller = enterprise_data_protection::DataProtectionUIController;
++      std::vector<Controller::Surface> surfaces;
++      for (auto* container : browser_view->GetContentsContainerViews()) {
++        surfaces.push_back({
++            container->contents_view(), container,
++            base::BindRepeating(&ContentsContainerView::ApplyWatermarkSettings,
++                                base::Unretained(container)),
++        });
++      }
++      base::RepeatingCallback<void(bool)> set_allow_screenshots;
++#if BUILDFLAG(ENTERPRISE_SCREENSHOT_PROTECTION)
++      set_allow_screenshots = base::BindRepeating(
++          &BrowserView::ApplyScreenshotSettings, base::Unretained(browser_view));
++#endif
+       data_protection_ui_controller_ =
+-          GetUserDataFactory()
+-              .CreateInstance<
+-                  enterprise_data_protection::DataProtectionUIController>(
+-                  *browser_view->browser(), browser_view);
+-    }
+-  }
+-
+-#if BUILDFLAG(ENABLE_EXTENSIONS) && (BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC))
++          GetUserDataFactory().CreateInstance<Controller>(
++              *browser, *browser, std::move(surfaces),
++              std::move(set_allow_screenshots));
++    }
++  }
++#endif
++
++#if !BUILDFLAG(HUAZHU_BROWSER) && BUILDFLAG(ENABLE_EXTENSIONS) && \
++    (BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC))
+   if (browser_view) {
+     if (!browser_->GetProfile()->IsOffTheRecord()) {
+       base::UmaHistogramBoolean(
+@@ -768,22 +803,31 @@
+           unload_controller_.get(), BrowserWindow::FromBrowser(browser),
+           browser->GetUnownedUserDataHost());
+ 
+-  if (browser_view) {
++#if !BUILDFLAG(HUAZHU_BROWSER)
++  if (browser_view) {
++    std::vector<DevtoolsUIController::Surface> surfaces;
++    for (ContentsContainerView* container :
++         browser_view->GetContentsContainerViews()) {
++      surfaces.push_back({
++          container->contents_view(), container->devtools_web_view(),
++          container->devtools_scrim_view(),
++          base::BindRepeating(
++              [](ContentsContainerView* view,
++                 const DevToolsContentsResizingStrategy& strategy) {
++                if (view->contents_resizing_strategy().Equals(strategy)) {
++                  return false;
++                }
++                view->SetContentsResizingStrategy(strategy);
++                return true;
++              },
++              base::Unretained(container)),
++      });
++    }
+     devtools_ui_controller_ =
+         GetUserDataFactory().CreateInstance<DevtoolsUIController>(
+-            *browser, browser_, browser_view->GetContentsContainerViews());
+-  }
+-
+-  // Must be before exclusive_access_manager_ (whose construction calls
+-  // BrowserWindow::FromBrowser(browser)->GetExclusiveAccessContext(), which
+-  // resolves to this WebUI-specific implementation for WebUIBrowserWindow).
+-  if (webui_browser_window) {
+-    webui_browser_exclusive_access_context_ =
+-        GetUserDataFactory().CreateInstance<WebUIBrowserExclusiveAccessContext>(
+-            *browser, browser->GetProfile(), browser_,
+-            browser->GetTabStripModel(), webui_browser_window->widget(),
+-            webui_browser_window);
+-  }
++            *browser, browser_, std::move(surfaces));
++  }
++#endif
+ 
+   exclusive_access_manager_ = std::make_unique<ExclusiveAccessManager>(
+       browser, BrowserWindow::FromBrowser(browser)->GetExclusiveAccessContext(),
+@@ -799,6 +843,7 @@
+ 
+   // Must be after exclusive_access_manager_.
+ #if !BUILDFLAG(IS_CHROMEOS)
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   if (browser_view) {
+     download_toolbar_ui_controller_ =
+         GetUserDataFactory().CreateInstance<DownloadToolbarUIController>(
+@@ -806,6 +851,7 @@
+     download_toolbar_ui_controller_->display_controller()
+         ->ListenToFullScreenChanges();
+   }
++#endif
+ #endif
+ 
+   // Focus manager can be null in tests.
+@@ -816,15 +862,18 @@
+             focus_manager);
+   }
+ 
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   if (browser_view) {
+     extension_side_panel_manager_ =
+         std::make_unique<extensions::ExtensionSidePanelManager>(
+             browser_view->browser(), side_panel_registry_.get());
+   }
++#endif
+ 
+   extension_window_controller_ =
+       std::make_unique<extensions::BrowserExtensionWindowController>(browser);
+ 
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   if (browser_view) {
+     find_bar_owner_ = GetUserDataFactory().CreateInstance<FindBarOwnerViews>(
+         *browser, browser_view, browser->GetUnownedUserDataHost());
+@@ -833,13 +882,17 @@
+         GetUserDataFactory().CreateInstance<FindBarOwnerWebUIBrowser>(
+             *browser, webui_browser_window, browser->GetUnownedUserDataHost());
+   }
++#endif
+ 
+   // Must be after exclusive_access_manager_.
+-  if (browser_view) {
++#if BUILDFLAG(HUAZHU_BROWSER)
++  if (window_widget) {
++#else
++  if (browser_view && window_widget) {
++#endif
+     fullscreen_control_host_ =
+         GetUserDataFactory().CreateInstance<FullscreenControlHost>(
+-            *browser, browser_view, exclusive_access_manager_.get(),
+-            browser->GetUnownedUserDataHost());
++            *browser, *browser, *window_widget, *exclusive_access_manager_);
+   }
+ 
+   incognito_clear_browsing_data_dialog_coordinator_ =
+@@ -854,6 +907,7 @@
+           BrowserInitState::From(browser)->create_params().app_name,
+           browser->GetSessionID());
+ 
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   if (browser_view) {
+     if (base::FeatureList::IsEnabled(ntp_features::kNtpFooter)) {
+       new_tab_footer_controller_ =
+@@ -870,21 +924,25 @@
+         GetUserDataFactory().CreateInstance<omnibox::OmniboxPopupCloser>(
+             *browser, browser_view, browser->GetUnownedUserDataHost());
+   }
++#endif
+ 
+   profile_menu_coordinator_ =
+       GetUserDataFactory().CreateInstance<ProfileMenuCoordinator>(
+           *browser, browser, profile);
+ 
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   if (browser_view) {
+     scrim_view_controller_ =
+         std::make_unique<ScrimViewController>(browser_view);
+   }
++#endif
+ 
+   // TODO(crbug.com/346148093): Move SidePanelCoordinator construction to Init.
+   // TODO(crbug.com/346148554): Do not create a SidePanelCoordinator for most
+   // browser.h types. Conceptually, SidePanelCoordinator handles the "model"
+   // whereas BrowserView::side_panel_ handles the "ui". When we stop making
+   // this for most browser.h types, we should also stop making the side_panel_.
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   if (browser_view) {
+     side_panel_coordinator_ =
+         GetUserDataFactory().CreateInstance<SidePanelCoordinator>(*browser_,
+@@ -893,6 +951,7 @@
+     webui_browser_side_panel_ui_ =
+         std::make_unique<WebUIBrowserSidePanelUI>(browser);
+   }
++#endif
+ 
+   bookmarks_side_panel_coordinator_ =
+       GetUserDataFactory().CreateInstance<BookmarksSidePanelCoordinator>(
+@@ -929,10 +988,12 @@
+       GetUserDataFactory().CreateInstance<ReadingListSidePanelCoordinator>(
+           *browser, browser, profile, browser->GetTabStripModel());
+ 
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   if (browser_view) {
+     skills_ui_window_controller_ =
+         std::make_unique<skills::SkillsUiWindowController>(browser_);
+   }
++#endif
+ 
+   synced_window_delegate_ =
+       GetUserDataFactory().CreateInstance<BrowserSyncedWindowDelegate>(
+@@ -952,18 +1013,21 @@
+       GetUserDataFactory().CreateInstance<UIControllerFactory>(*browser,
+                                                                browser);
+ 
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   if (browser_view) {
+     user_education_->Init(browser_view);
+     avatar_toolbar_iph_controller_->MaybeShowSignInBenefitsIPH();
+   }
+-
+-#if BUILDFLAG(IS_WIN)
++#endif
++
++#if BUILDFLAG(IS_WIN) && !BUILDFLAG(HUAZHU_BROWSER)
+   if (browser_view) {
+     windows_taskbar_icon_updater_ =
+         std::make_unique<WindowsTaskbarIconUpdater>(*browser_view);
+   }
+ #endif
+ 
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   if (browser_view) {
+     zoom_bubble_manager_ =
+         std::make_unique<ZoomBubbleManagerViews>(browser_view);
+@@ -978,6 +1042,7 @@
+         GetUserDataFactory().CreateInstance<ZoomBubbleCoordinator>(
+             *browser_, *browser_, zoom_bubble_manager_.get());
+   }
++#endif
+ 
+   // ---------------------------------------------------------------------------
+   // Members owned only when the browser is TYPE_NORMAL (e.g. a window with an
+@@ -985,6 +1050,7 @@
+   // instantiated in this block (please keep this list ordered without taking
+   // into consideration buildflags, repeating buildflags is ok):
+   if (browser->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL) {
++#if !BUILDFLAG(HUAZHU_BROWSER)
+     if (browser_view) {
+       if (base::FeatureList::IsEnabled(features::kGlicActorUi)) {
+         std::vector<std::pair<views::WebView*, ActorOverlayWebView*>>
+@@ -1020,6 +1086,7 @@
+                     *browser, browser_view->browser());
+       }
+     }
++#endif
+ 
+     if (IsChromeLabsEnabled()) {
+       chrome_labs_coordinator_ =
+@@ -1039,18 +1106,18 @@
+     // Cannot be in Init since needs to listen to the fullscreen controller
+     // and location bar view which are initialized after Init.
+     if (lens::features::IsLensOverlayEnabled()) {
+-      LocationBar* location_bar = nullptr;
+-      // TODO(crbug.com/360163254): We should really be using
+-      // Browser::GetBrowserView, which always returns a non-null BrowserView
+-      // in production, but this crashes during unittests using
+-      // BrowserWithTestWindowTest; these should eventually be refactored.
+-      if (browser_view) {
+-        location_bar = browser_view->GetLocationBar();
+-      }
++#if BUILDFLAG(HUAZHU_BROWSER)
++      LocationBar* location_bar =
++          BrowserWindow::FromBrowser(browser)->GetLocationBar();
++#else
++      LocationBar* location_bar =
++          browser_view ? browser_view->GetLocationBar() : nullptr;
++#endif
+       lens_overlay_entry_point_controller_->Initialize(
+           browser, browser_command_controller_.get(), location_bar);
+     }
+ 
++#if !BUILDFLAG(HUAZHU_BROWSER)
+     if (browser_view) {
+       // Memory Saver mode is default off but is available to turn on.
+       // The controller relies on performance manager which isn't initialized in
+@@ -1059,10 +1126,12 @@
+           GetUserDataFactory().CreateInstance<MemorySaverOptInIPHController>(
+               *browser_, browser_);
+     }
++#endif
+ 
+     if (browser->GetTabStripModel()->SupportsTabGroups() &&
+         tab_groups::SavedTabGroupUtils::SupportsSharedTabGroups() &&
+         tab_groups::TabGroupSyncServiceFactory::GetForProfile(profile)) {
++#if !BUILDFLAG(HUAZHU_BROWSER)
+       if (browser_view) {
+         shared_tab_group_feedback_controller_ =
+             GetUserDataFactory()
+@@ -1070,6 +1139,7 @@
+                     *browser, browser_view->browser());
+         shared_tab_group_feedback_controller_->Init();
+       }
++#endif
+       recent_activity_bubble_coordinator_ =
+           GetUserDataFactory().CreateInstance<RecentActivityBubbleCoordinator>(
+               *browser, browser);
+@@ -1084,6 +1154,7 @@
+         GetUserDataFactory().CreateInstance<SharingWindowController>(*browser,
+                                                                      browser);
+ 
++#if !BUILDFLAG(HUAZHU_BROWSER)
+     if (browser_view) {
+       split_tab_highlight_controller_ =
+           GetUserDataFactory()
+@@ -1091,6 +1162,7 @@
+                   *browser, browser_view->browser(),
+                   browser_view->multi_contents_view());
+     }
++#endif
+ 
+     if (base::FeatureList::IsEnabled(
+             feature_engagement::kIPHSideBySidePinnableFeature) ||
+@@ -1186,7 +1258,7 @@
+   avatar_toolbar_iph_controller_.reset();
+   zoom_bubble_coordinator_.reset();
+   zoom_bubble_manager_.reset();
+-#if BUILDFLAG(IS_WIN)
++#if BUILDFLAG(IS_WIN) && !BUILDFLAG(HUAZHU_BROWSER)
+   windows_taskbar_icon_updater_.reset();
+ #endif
+   if (user_education_) {
+@@ -1208,7 +1280,9 @@
+   if (side_panel_coordinator_) {
+     side_panel_coordinator_->TearDownPreBrowserWindowDestruction();
+   }
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   scrim_view_controller_.reset();
++#endif
+   profile_menu_coordinator_.reset();
+   omnibox_popup_closer_.reset();
+   if (new_tab_footer_controller_) {
+@@ -1231,9 +1305,6 @@
+ #endif
+   browser_web_contents_delegate_.reset();
+   exclusive_access_manager_.reset();
+-  // Must be after exclusive_access_manager_ (which holds a reference to this
+-  // context for WebUI browser windows).
+-  webui_browser_exclusive_access_context_.reset();
+   if (devtools_ui_controller_) {
+     devtools_ui_controller_->TearDown();
+   }
+@@ -1242,7 +1313,9 @@
+   default_search_extension_controlled_controller_.reset();
+ #endif
+   data_protection_ui_controller_.reset();
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   contents_border_controller_.reset();
++#endif
+   color_provider_browser_helper_.reset();
+   browser_ui_controller_.reset();
+   browser_select_file_dialog_controller_.reset();
+diff --git a/chrome/browser/ui/browser_window/internal/desktop_browser_window_capabilities.cc b/chrome/browser/ui/browser_window/internal/desktop_browser_window_capabilities.cc
+--- a/chrome/browser/ui/browser_window/internal/desktop_browser_window_capabilities.cc
++++ b/chrome/browser/ui/browser_window/internal/desktop_browser_window_capabilities.cc
+@@ -4,13 +4,16 @@
+ 
+ #include "chrome/browser/ui/browser_window/public/desktop_browser_window_capabilities.h"
+ 
++#include "build/branding_buildflags.h"
+ #include "base/check_deref.h"
+ #include "chrome/browser/ui/browser_init_state.h"
+ #include "chrome/browser/ui/browser_window.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ #include "chrome/browser/ui/unload_controller.h"
+ #include "chrome/browser/ui/web_modal/browser_window_modal_dialog_delegate.h"
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/ui/webui_browser/webui_browser_window.h"
++#endif
+ #include "components/tabs/public/tab_interface.h"
+ 
+ DEFINE_USER_DATA(DesktopBrowserWindowCapabilities);
+@@ -71,11 +74,13 @@
+ 
+ bool DesktopBrowserWindowCapabilities::AllowKeyboardLockForInnerContents(
+     content::WebContents* web_contents) const {
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   if (WebUIBrowserWindow::FromNativeWindow(
+           browser_window_->GetNativeWindow())) {
+     // Allow keyboard lock for tab WebContents in WebUIBrowserWindow.
+     return tabs::TabInterface::MaybeGetFromContents(web_contents) != nullptr;
+   }
++#endif
+ 
+   return false;
+ }
+diff --git a/chrome/browser/ui/browser_window/public/browser_window_features.h b/chrome/browser/ui/browser_window/public/browser_window_features.h
+--- a/chrome/browser/ui/browser_window/public/browser_window_features.h
++++ b/chrome/browser/ui/browser_window/public/browser_window_features.h
+@@ -26,6 +26,7 @@
+ 
+ #include <memory>
+ 
++#include "build/branding_buildflags.h"
+ #include "base/memory/raw_ptr.h"
+ #include "chrome/common/buildflags.h"
+ #include "extensions/buildflags/buildflags.h"
+@@ -118,7 +119,6 @@
+ class UnloadController;
+ class UpgradeNotificationController;
+ class VerticalTabIphController;
+-class WebUIBrowserExclusiveAccessContext;
+ class WebUIBrowserSidePanelUI;
+ class WindowFeatureController;
+ class WindowMetadataController;
+@@ -478,7 +478,9 @@
+       ai_mode_page_action_controller_;
+   std::unique_ptr<media_router::CastBrowserController> cast_browser_controller_;
+   std::unique_ptr<ColorProviderBrowserHelper> color_provider_browser_helper_;
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   std::unique_ptr<ContentsBorderController> contents_border_controller_;
++#endif
+   std::unique_ptr<enterprise_data_protection::DataProtectionUIController>
+       data_protection_ui_controller_;
+   std::unique_ptr<DevtoolsUIController> devtools_ui_controller_;
+@@ -494,7 +496,9 @@
+   std::unique_ptr<new_tab_footer::NewTabFooterController>
+       new_tab_footer_controller_;
+   std::unique_ptr<omnibox::OmniboxPopupCloser> omnibox_popup_closer_;
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   std::unique_ptr<ScrimViewController> scrim_view_controller_;
++#endif
+   std::unique_ptr<tab_groups::SharedTabGroupFeedbackController>
+       shared_tab_group_feedback_controller_;
+   std::unique_ptr<SidePanelCoordinator> side_panel_coordinator_;
+@@ -504,13 +508,13 @@
+   std::unique_ptr<split_tabs::SplitTabHighlightController>
+       split_tab_highlight_controller_;
+ 
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   // Members owned only when a WebUIBrowserWindow is used.
+-  std::unique_ptr<WebUIBrowserExclusiveAccessContext>
+-      webui_browser_exclusive_access_context_;
+   std::unique_ptr<WebUIBrowserSidePanelUI> webui_browser_side_panel_ui_;
++#endif
+ 
+   // Platform-specific members.
+-#if BUILDFLAG(IS_WIN)
++#if BUILDFLAG(IS_WIN) && !BUILDFLAG(HUAZHU_BROWSER)
+   std::unique_ptr<WindowsTaskbarIconUpdater> windows_taskbar_icon_updater_;
+ #endif
+ 
+diff --git a/chrome/browser/ui/exclusive_access/exclusive_access_context.h b/chrome/browser/ui/exclusive_access/exclusive_access_context.h
+--- a/chrome/browser/ui/exclusive_access/exclusive_access_context.h
++++ b/chrome/browser/ui/exclusive_access/exclusive_access_context.h
+@@ -48,6 +48,7 @@
+ 
+   // Returns whether the exclusive access bubble is currently shown.
+   virtual bool IsExclusiveAccessBubbleDisplayed() const = 0;
++  virtual void HideExclusiveAccessBubble() {}
+ 
+   // Informs the exclusive access system of some user input, which may update
+   // internal timers and/or re-display the bubble.
+diff --git a/chrome/browser/ui/extensions/extension_dialog_utils_views.cc b/chrome/browser/ui/extensions/extension_dialog_utils_views.cc
+--- a/chrome/browser/ui/extensions/extension_dialog_utils_views.cc
++++ b/chrome/browser/ui/extensions/extension_dialog_utils_views.cc
+@@ -6,10 +6,10 @@
+ #include "chrome/browser/ui/extensions/extension_dialog_utils.h"
+ #include "chrome/browser/ui/views/extensions/extension_view_utils.h"
+ #include "chrome/browser/ui/views/extensions/extensions_container_views.h"
+-#include "chrome/browser/ui/views/frame/browser_view.h"
+ #include "chrome/browser/ui/views/frame/toolbar_button_provider.h"
+ #include "components/constrained_window/constrained_window_views.h"
+ #include "content/public/browser/web_contents.h"
++#include "ui/base/base_window.h"
+ #include "ui/views/bubble/bubble_dialog_delegate_view.h"
+ #include "ui/views/bubble/bubble_dialog_model_host.h"
+ #include "ui/views/widget/widget.h"
+@@ -103,12 +103,20 @@
+ 
+ void ShowDialog(BrowserWindowInterface* browser,
+                 std::unique_ptr<ui::DialogModel> dialog_model) {
+-  ToolbarButtonProvider* toolbar_button_provider =
+-      BrowserView::GetBrowserViewForBrowser(browser)->toolbar_button_provider();
+-  CHECK(toolbar_button_provider);
+-
+-  views::BubbleAnchor anchor =
+-      toolbar_button_provider->GetDefaultExtensionDialogAnchor();
++  views::BubbleAnchor anchor;
++  if (auto* provider = ToolbarButtonProvider::From(browser)) {
++    anchor = provider->GetDefaultExtensionDialogAnchor();
++  } else if (auto* container = ExtensionsContainerViews::From(browser);
++             container && container->IsVisible()) {
++    anchor = container->GetExtensionsButtonAnchor();
++  }
++  if (anchor.IsNull()) {
++    ShowModalDialog(browser && browser->GetWindow()
++                        ? browser->GetWindow()->GetNativeWindow()
++                        : gfx::NativeWindow(),
++                    std::move(dialog_model));
++    return;
++  }
+   auto bubble = std::make_unique<views::BubbleDialogModelHost>(
+       std::move(dialog_model), std::move(anchor),
+       views::BubbleBorder::TOP_RIGHT);
+diff --git a/chrome/browser/ui/extensions/extension_uninstall_dialog_impl.cc b/chrome/browser/ui/extensions/extension_uninstall_dialog_impl.cc
+--- a/chrome/browser/ui/extensions/extension_uninstall_dialog_impl.cc
++++ b/chrome/browser/ui/extensions/extension_uninstall_dialog_impl.cc
+@@ -8,7 +8,10 @@
+ #include "base/functional/callback.h"
+ #include "base/memory/raw_ptr.h"
+ #include "chrome/browser/extensions/extension_uninstall_dialog.h"
+-#include "chrome/browser/ui/extensions/extension_dialog_utils.h"
++#include "chrome/browser/ui/huazhu/confirmation_style.h"  // nogncheck
++#include "components/constrained_window/constrained_window_views.h"
++#include "ui/views/bubble/bubble_dialog_model_host.h"
++#include "ui/views/widget/widget.h"
+ #include "chrome/grit/generated_resources.h"
+ #include "extensions/browser/ui_util.h"
+ #include "extensions/buildflags/buildflags.h"
+@@ -124,7 +127,16 @@
+   std::unique_ptr<ui::DialogModel> dialog_model = dialog_builder.Build();
+   dialog_model_ = dialog_model.get();
+ 
+-  ShowDialog(parent(), extension()->id(), std::move(dialog_model));
++  auto host = views::BubbleDialogModelHost::CreateModal(
++      std::move(dialog_model), ui::mojom::ModalType::kWindow);
++  auto* delegate = host.get();
++  huazhu::ConfigureConfirmation(*delegate);
++  auto* widget = constrained_window::CreateBrowserModalDialogViews(
++      std::move(host), parent());
++  huazhu::StyleConfirmation(
++      *delegate, huazhu::ConfirmationTitle(delegate->GetWindowTitle()));
++  widget->SetSize(widget->GetRootView()->GetPreferredSize({}));
++  widget->Show();
+ }
+ 
+ void ExtensionUninstallDialogImpl::Close() {
+diff --git a/chrome/browser/ui/extensions/extensions_container.cc b/chrome/browser/ui/extensions/extensions_container.cc
+--- a/chrome/browser/ui/extensions/extensions_container.cc
++++ b/chrome/browser/ui/extensions/extensions_container.cc
+@@ -5,8 +5,12 @@
+ #include "chrome/browser/ui/extensions/extensions_container.h"
+ 
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
++#include "chrome/browser/ui/toolbar/toolbar_action_view_model.h"
+ 
+ DEFINE_USER_DATA(ExtensionsContainer);
++
++ExtensionsContainer::ExtensionsContainer() = default;
++ExtensionsContainer::~ExtensionsContainer() = default;
+ 
+ // static
+ ExtensionsContainer* ExtensionsContainer::From(
+@@ -14,6 +18,34 @@
+   return Get(browser.GetUnownedUserDataHost());
+ }
+ 
++bool ExtensionsContainer::ActivateActionAt(const std::string& action_id,
++                                           const gfx::Rect& screen_anchor) {
++  auto* action = GetActionForId(action_id);
++  if (!action) {
++    return false;
++  }
++  if (action->IsShowingPopup()) {
++    action->HidePopup();
++    return true;
++  }
++  // Only the popup triggered by this click uses these screen coordinates.
++  pending_popup_anchor_.emplace(action_id, screen_anchor);
++  action->ExecuteUserAction(
++      ToolbarActionViewModel::InvocationSource::kToolbarButton);
++  pending_popup_anchor_.reset();
++  return true;
++}
++
++std::optional<gfx::Rect> ExtensionsContainer::TakePopupAnchor(
++    const std::string& action_id) {
++  if (!pending_popup_anchor_ || pending_popup_anchor_->first != action_id) {
++    return std::nullopt;
++  }
++  const gfx::Rect anchor = pending_popup_anchor_->second;
++  pending_popup_anchor_.reset();
++  return anchor;
++}
++
+ content::WebContents* ExtensionsContainer::GetActiveWebContents() const {
+   return nullptr;
+ }
+diff --git a/chrome/browser/ui/extensions/extensions_container.h b/chrome/browser/ui/extensions/extensions_container.h
+--- a/chrome/browser/ui/extensions/extensions_container.h
++++ b/chrome/browser/ui/extensions/extensions_container.h
+@@ -5,10 +5,13 @@
+ #ifndef CHROME_BROWSER_UI_EXTENSIONS_EXTENSIONS_CONTAINER_H_
+ #define CHROME_BROWSER_UI_EXTENSIONS_EXTENSIONS_CONTAINER_H_
+ 
++#include <optional>
+ #include <string>
++#include <utility>
+ 
+ #include "chrome/browser/ui/extensions/extension_popup_types.h"
+ #include "ui/base/unowned_user_data/scoped_unowned_user_data.h"
++#include "ui/gfx/geometry/rect.h"
+ 
+ class BrowserWindowInterface;
+ class ToolbarActionViewModel;
+@@ -26,12 +29,19 @@
+  public:
+   DECLARE_USER_DATA(ExtensionsContainer);
+ 
++  ExtensionsContainer();
++  virtual ~ExtensionsContainer();
++
+   // Returns the ExtensionsContainer for the given `browser`, if one exists.
+   static ExtensionsContainer* From(BrowserWindowInterface& browser);
+ 
+   // Returns the action for the given `id`, if one exists.
+   virtual ToolbarActionViewModel* GetActionForId(
+       const std::string& action_id) = 0;
++
++  bool ActivateActionAt(const std::string& action_id,
++                        const gfx::Rect& screen_anchor);
++  std::optional<gfx::Rect> TakePopupAnchor(const std::string& action_id);
+ 
+   // Hides the actively showing popup, if any.
+   virtual void HideActivePopup() = 0;
+@@ -59,6 +69,9 @@
+ 
+   // Triggers the pinned by default IPH.
+   virtual void ShowPinnedByDefaultIPH(const std::string& extension_id) {}
++
++ private:
++  std::optional<std::pair<std::string, gfx::Rect>> pending_popup_anchor_;
+ };
+ 
+ #endif  // CHROME_BROWSER_UI_EXTENSIONS_EXTENSIONS_CONTAINER_H_
+diff --git a/chrome/browser/ui/focus/BUILD.gn b/chrome/browser/ui/focus/BUILD.gn
+--- a/chrome/browser/ui/focus/BUILD.gn
++++ b/chrome/browser/ui/focus/BUILD.gn
+@@ -38,6 +38,7 @@
+     "//chrome/browser/ui/views/frame:multi_contents_view",
+     "//chrome/browser/ui/views/frame:toolbar_button_provider",
+     "//chrome/browser/ui/views/infobars",
++    "//chrome/browser/ui/views/interaction",
+     "//chrome/browser/ui/views/location_bar",
+     "//chrome/browser/ui/views/toolbar",
+     "//chrome/browser/user_education",
+diff --git a/chrome/browser/ui/focus/browser_focus_controller.cc b/chrome/browser/ui/focus/browser_focus_controller.cc
+--- a/chrome/browser/ui/focus/browser_focus_controller.cc
++++ b/chrome/browser/ui/focus/browser_focus_controller.cc
+@@ -8,6 +8,7 @@
+ 
+ #include "base/check_deref.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
++#include "chrome/browser/ui/views/interaction/browser_elements_views.h"
+ #include "ui/base/base_window.h"
+ #include "ui/views/focus/focus_manager.h"
+ #include "ui/views/widget/widget.h"
+@@ -49,17 +50,24 @@
+       views::FocusManager::FocusCycleWrapping::kEnabled);
+ }
+ 
+-StubBrowserFocusController::StubBrowserFocusController(
+-    ui::BaseWindow* base_window,
+-    ui::UnownedUserDataHost& host)
+-    : BrowserFocusController(base_window, host) {}
++BrowserContentsFocusController::BrowserContentsFocusController(
++    BrowserWindowInterface& browser)
++    : BrowserFocusController(browser.GetWindow(), browser.GetUnownedUserDataHost()),
++      browser_(browser) {}
+ 
+-StubBrowserFocusController::~StubBrowserFocusController() = default;
++BrowserContentsFocusController::~BrowserContentsFocusController() = default;
+ 
+-void StubBrowserFocusController::FocusWebContentsPane() {}
++void BrowserContentsFocusController::FocusWebContentsPane() {
++  if (auto* elements = BrowserElementsViews::From(&*browser_)) {
++    if (auto* page = elements->RetrieveView(kActiveContentsWebViewRetrievalId)) {
++      page->RequestFocus();
++    }
++  }
++}
+ 
+-void StubBrowserFocusController::FocusInactivePopupForAccessibility() {}
++void BrowserContentsFocusController::FocusInactivePopupForAccessibility() {}
+ 
+-bool StubBrowserFocusController::ActivateFirstInactiveBubbleForAccessibility() {
++bool BrowserContentsFocusController::
++    ActivateFirstInactiveBubbleForAccessibility() {
+   return false;
+ }
+diff --git a/chrome/browser/ui/focus/browser_focus_controller.h b/chrome/browser/ui/focus/browser_focus_controller.h
+--- a/chrome/browser/ui/focus/browser_focus_controller.h
++++ b/chrome/browser/ui/focus/browser_focus_controller.h
+@@ -51,18 +51,18 @@
+   ui::ScopedUnownedUserData<BrowserFocusController> scoped_data_holder_;
+ };
+ 
+-// A stub implementation of BrowserFocusController that does nothing. Used as a
+-// fallback when no concrete implementation is available (e.g. in tests).
+-class StubBrowserFocusController : public BrowserFocusController {
++class BrowserContentsFocusController : public BrowserFocusController {
+  public:
+-  StubBrowserFocusController(ui::BaseWindow* base_window,
+-                             ui::UnownedUserDataHost& host);
+-  ~StubBrowserFocusController() override;
++  explicit BrowserContentsFocusController(BrowserWindowInterface& browser);
++  ~BrowserContentsFocusController() override;
+ 
+   // BrowserFocusController:
+   void FocusWebContentsPane() override;
+   void FocusInactivePopupForAccessibility() override;
+   bool ActivateFirstInactiveBubbleForAccessibility() override;
++
++ private:
++  const raw_ref<BrowserWindowInterface> browser_;
+ };
+ 
+ #endif  // CHROME_BROWSER_UI_FOCUS_BROWSER_FOCUS_CONTROLLER_H_
+diff --git a/chrome/browser/ui/fullscreen/BUILD.gn b/chrome/browser/ui/fullscreen/BUILD.gn
+--- a/chrome/browser/ui/fullscreen/BUILD.gn
++++ b/chrome/browser/ui/fullscreen/BUILD.gn
+@@ -22,7 +22,9 @@
+ 
+   deps = [
+     "//base",
++    "//build:branding_buildflags",
+     "//chrome/browser/ui:browser_element_identifiers",
++    "//chrome/browser/ui:browser_window_header",
+     "//chrome/browser/ui/browser_window",
+     "//chrome/browser/ui/immersive:immersive_mode_controller",
+     "//chrome/browser/ui/interaction",
+diff --git a/chrome/browser/ui/fullscreen/browser_window_fullscreen_controller.cc b/chrome/browser/ui/fullscreen/browser_window_fullscreen_controller.cc
+--- a/chrome/browser/ui/fullscreen/browser_window_fullscreen_controller.cc
++++ b/chrome/browser/ui/fullscreen/browser_window_fullscreen_controller.cc
+@@ -5,6 +5,8 @@
+ #include "chrome/browser/ui/fullscreen/browser_window_fullscreen_controller.h"
+ 
+ #include "base/types/to_address.h"
++#include "build/branding_buildflags.h"
++#include "chrome/browser/ui/browser_window.h"
+ #include "chrome/browser/ui/browser_element_identifiers.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ #include "chrome/browser/ui/immersive/immersive_mode_controller.h"
+@@ -17,6 +19,7 @@
+ 
+ DEFINE_USER_DATA(BrowserWindowFullscreenController);
+ 
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ namespace {
+ 
+ const BrowserFrameView* GetBrowserFrameView(BrowserWindowInterface* browser) {
+@@ -42,6 +45,7 @@
+ }
+ 
+ }  // namespace
++#endif
+ 
+ BrowserWindowFullscreenController::BrowserWindowFullscreenController(
+     BrowserWindowInterface& browser)
+@@ -82,6 +86,10 @@
+     return false;
+   }
+ 
++#if BUILDFLAG(HUAZHU_BROWSER)
++  auto* window = BrowserWindow::FromBrowser(browser);
++  return window && window->IsFullscreen() && !window->IsToolbarShowing();
++#else
+   const BrowserFrameView* browser_frame_view = GetBrowserFrameView(browser);
+   if (!browser_frame_view) {
+     // Do not hide UI by default.
+@@ -91,6 +99,7 @@
+   CHECK(browser_frame_view->GetWidget());
+   return browser_frame_view->GetWidget()->IsFullscreen() &&
+          browser_frame_view->ShouldHideTopUIInFullscreen();
++#endif
+ }
+ 
+ bool BrowserWindowFullscreenController::IsForceFullscreen() const {
+diff --git a/chrome/browser/ui/lens/BUILD.gn b/chrome/browser/ui/lens/BUILD.gn
+--- a/chrome/browser/ui/lens/BUILD.gn
++++ b/chrome/browser/ui/lens/BUILD.gn
+@@ -252,7 +252,8 @@
+       "//chrome/browser/ui/search",
+       "//chrome/browser/ui/user_education",
+       "//chrome/browser/ui/views/bubble",
+-      "//chrome/browser/ui/views/frame:browser_view_header",
++      "//chrome/browser/ui/views/frame:contents_container_view",
++      "//chrome/browser/ui/views/frame:contents_web_view",
+       "//chrome/browser/ui/views/frame:multi_contents_view",
+       "//chrome/browser/ui/views/interaction",
+       "//chrome/browser/ui/views/page_action",
+diff --git a/chrome/browser/ui/lens/overlay_base_controller.cc b/chrome/browser/ui/lens/overlay_base_controller.cc
+--- a/chrome/browser/ui/lens/overlay_base_controller.cc
++++ b/chrome/browser/ui/lens/overlay_base_controller.cc
+@@ -14,7 +14,8 @@
+ #include "chrome/browser/ui/lens/lens_preselection_bubble.h"
+ #include "chrome/browser/ui/side_panel/side_panel_entry_id.h"
+ #include "chrome/browser/ui/side_panel/side_panel_ui.h"
+-#include "chrome/browser/ui/views/frame/browser_view.h"
++#include "chrome/browser/ui/views/frame/contents_container_view.h"
++#include "chrome/browser/ui/views/frame/contents_web_view.h"
+ #include "chrome/browser/ui/views/frame/multi_contents_view.h"
+ #include "chrome/browser/ui/views/interaction/browser_elements_views.h"
+ #include "chrome/browser/ui/webui/webui_embedding_context.h"
+@@ -32,6 +33,7 @@
+ #include "ui/views/controls/webview/webview.h"
+ #include "ui/views/layout/layout_provider.h"
+ #include "ui/views/view_class_properties.h"
++#include "ui/views/view_utils.h"
+ 
+ namespace {
+ 
+@@ -440,14 +442,14 @@
+   // For tab-scoped overlay, we may use ContentsContainerViews to look up the
+   // ID.
+   if (!IsOverlayViewShared()) {
+-    auto* browser_view = BrowserView::GetBrowserViewForBrowser(
+-        tab_->GetBrowserWindowInterface());
+-    if (browser_view) {
+-      if (auto* contents_container =
+-              browser_view->GetContentsContainerViewFor(tab_->GetContents())) {
+-        host_view =
+-            contents_container->GetViewByElementId(GetViewContainerId());
+-      }
++    auto* contents_view =
++        ContentsWebView::FindForWebContents(tab_->GetContents());
++    auto* contents_container =
++        contents_view
++            ? views::AsViewClass<ContentsContainerView>(contents_view->parent())
++            : nullptr;
++    if (contents_container) {
++      host_view = contents_container->GetViewByElementId(GetViewContainerId());
+     }
+   } else {
+     // Grab the host view for the overlay which is owned by the browser view.
+diff --git a/chrome/browser/ui/read_anything/read_anything_side_panel_controller.cc b/chrome/browser/ui/read_anything/read_anything_side_panel_controller.cc
+--- a/chrome/browser/ui/read_anything/read_anything_side_panel_controller.cc
++++ b/chrome/browser/ui/read_anything/read_anything_side_panel_controller.cc
+@@ -7,7 +7,6 @@
+ #include <memory>
+ #include <optional>
+ 
+-#include "base/check_is_test.h"
+ #include "base/functional/bind.h"
+ #include "chrome/browser/ui/read_anything/read_anything_contents_wrapper.h"
+ #include "chrome/browser/ui/read_anything/read_anything_controller.h"
+@@ -178,16 +177,8 @@
+     return;
+   }
+   auto* const side_panel_ui = SidePanelUI::From(browser_window_interface);
+-  // TODO(https://crbug.com/360163254): BrowserWithTestWindowTest currently does
+-  // not create a SidePanelCoordinator. This block will be unnecessary once that
+-  // changes.
+   if (!side_panel_ui) {
+-    // TODO(webium): create a SidePanelCoordinator for WebUIBrowser.
+-    // This is a temporary solution to avoid a crash.
+-    if (!webui_browser::IsWebUIBrowserEnabled()) {
+-      CHECK_IS_TEST();
+-    }
+-    return;  // IN-TEST
++    return;
+   }
+ 
+   SidePanelEntry::Key read_anything_key(SidePanelEntry::Id::kReadAnything);
+diff --git a/chrome/browser/ui/sad_tab_controller.cc b/chrome/browser/ui/sad_tab_controller.cc
+--- a/chrome/browser/ui/sad_tab_controller.cc
++++ b/chrome/browser/ui/sad_tab_controller.cc
+@@ -4,43 +4,11 @@
+ 
+ #include "chrome/browser/ui/sad_tab_controller.h"
+ 
+-#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+-#include "chrome/browser/ui/views/frame/browser_view.h"
+ #include "chrome/browser/ui/views/frame/contents_web_view.h"
+ #include "chrome/browser/ui/views/sad_tab_view.h"
+-#include "components/tabs/public/tab_interface.h"
+ #include "content/public/browser/web_contents.h"
+ #include "ui/views/view.h"
+ #include "ui/views/view_utils.h"
+-
+-namespace {
+-
+-ContentsWebView* FindContentsWebView(content::WebContents* web_contents) {
+-  tabs::TabInterface* tab =
+-      tabs::TabInterface::MaybeGetFromContents(web_contents);
+-  if (!tab) {
+-    return nullptr;
+-  }
+-
+-  // In unit tests, browser->GetWindow() might not be a real BrowserView.
+-  BrowserWindowInterface* browser = tab->GetBrowserWindowInterface();
+-  if (!browser || !browser->GetWindow() ||
+-      !browser->GetWindow()->GetNativeWindow()) {
+-    return nullptr;
+-  }
+-  BrowserView* browser_view = BrowserView::GetBrowserViewForBrowser(browser);
+-  CHECK(browser_view, base::NotFatalUntil::M162);
+-
+-  for (auto* contents_view : browser_view->GetAllVisibleContentsWebViews()) {
+-    if (contents_view->web_contents() == web_contents) {
+-      return contents_view;
+-    }
+-  }
+-
+-  return nullptr;
+-}
+-
+-}  // namespace
+ 
+ SadTabController::SadTabController(content::WebContents* web_contents,
+                                    SadTabKind kind)
+@@ -49,7 +17,7 @@
+ }
+ 
+ SadTabController::~SadTabController() {
+-  ContentsWebView* contents_view = FindContentsWebView(web_contents());
++  ContentsWebView* contents_view = ContentsWebView::FindForWebContents(web_contents());
+   if (!contents_view) {
+     return;
+   }
+@@ -73,7 +41,7 @@
+     CHECK(sad_tab_view);
+   }
+ 
+-  ContentsWebView* contents_view = FindContentsWebView(web_contents());
++  ContentsWebView* contents_view = ContentsWebView::FindForWebContents(web_contents());
+   if (!contents_view) {
+     owned_sad_tab_view_ = std::move(sad_tab_view);
+     return;
+diff --git a/chrome/browser/ui/signin/BUILD.gn b/chrome/browser/ui/signin/BUILD.gn
+--- a/chrome/browser/ui/signin/BUILD.gn
++++ b/chrome/browser/ui/signin/BUILD.gn
+@@ -91,7 +91,6 @@
+     "//chrome/browser/ui/profiles:impl",
+     "//chrome/browser/ui/signin",
+     "//chrome/browser/ui/tabs:tab_strip",
+-    "//chrome/browser/ui/views/frame:browser_view_header",
+     "//chrome/browser/ui/views/frame:toolbar_button_provider",
+     "//chrome/browser/ui/views/toolbar",
+     "//chrome/browser/ui/webui/signin",
+diff --git a/chrome/browser/ui/signin/dice_web_signin_interceptor_delegate.cc b/chrome/browser/ui/signin/dice_web_signin_interceptor_delegate.cc
+--- a/chrome/browser/ui/signin/dice_web_signin_interceptor_delegate.cc
++++ b/chrome/browser/ui/signin/dice_web_signin_interceptor_delegate.cc
+@@ -23,7 +23,6 @@
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ #include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
+ #include "chrome/browser/ui/signin/signin_view_controller.h"
+-#include "chrome/browser/ui/views/frame/browser_view.h"
+ #include "chrome/browser/ui/views/frame/toolbar_button_provider.h"
+ #include "chrome/browser/ui/views/toolbar/avatar_toolbar_button_interface.h"
+ #include "chrome/browser/ui/web_applications/app_browser_controller.h"
+@@ -234,17 +233,11 @@
+   if (!browser) {
+     return false;
+   }
+-  BrowserView* browser_view = BrowserView::GetBrowserViewForBrowser(browser);
+-  // WebUI Browser does not use BrowserView.
+-  // TODO(webium): make a framework-agnostic way to get the avatar button.
+-  if (!browser_view) {
+-    return false;
+-  }
++  auto* toolbar = ToolbarButtonProvider::From(browser);
+   // Some browsers, such as web apps, don't have an avatar toolbar button to
+   // anchor the bubble. Even if a web app has an avatar toolbar button, we
+   // still don't support signin interception.
+-  return browser_view->toolbar_button_provider()
+-                 ->GetAvatarToolbarButtonInterface() != nullptr &&
++  return toolbar && toolbar->GetAvatarToolbarButtonInterface() &&
+          !web_app::AppBrowserController::IsWebApp(browser);
+ }
+ 
+diff --git a/chrome/browser/ui/signin/signin_view_controller.cc b/chrome/browser/ui/signin/signin_view_controller.cc
+--- a/chrome/browser/ui/signin/signin_view_controller.cc
++++ b/chrome/browser/ui/signin/signin_view_controller.cc
+@@ -78,7 +78,6 @@
+ #include "chrome/browser/ui/signin/signin_qrcode_infobar_delegate.h"  // nogncheck
+ #include "chrome/browser/ui/singleton_tabs.h"
+ #include "chrome/browser/ui/tabs/tab_strip_model.h"
+-#include "chrome/browser/ui/views/frame/browser_view.h"
+ #include "chrome/browser/ui/views/frame/toolbar_button_provider.h"
+ #include "chrome/browser/ui/views/profiles/dice_web_signin_interception_bubble_view.h"
+ #include "chrome/browser/ui/views/toolbar/avatar_toolbar_button_interface.h"
+@@ -624,13 +623,18 @@
+     const WebSigninInterceptor::Delegate::BubbleParameters& bubble_parameters,
+     base::OnceCallback<void(SigninInterceptionResult)> callback) {
+   CHECK(!intercept_bubble_);
+-  views::BubbleAnchor anchor =
+-      BrowserView::GetBrowserViewForBrowser(&browser_.get())
+-          ->toolbar_button_provider()
+-          ->GetAvatarToolbarButtonInterface()
+-          ->GetBubbleAnchor(*browser_);
++  auto* toolbar = ToolbarButtonProvider::From(&browser_.get());
++  auto* avatar = toolbar ? toolbar->GetAvatarToolbarButtonInterface() : nullptr;
++  if (!avatar) {
++    base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
++        FROM_HERE, base::BindOnce(std::move(callback),
++                                  SigninInterceptionResult::kNotDisplayed));
++    return;
++  }
++
+   intercept_bubble_ = DiceWebSigninInterceptionBubbleView::CreateBubble(
+-      &browser_.get(), anchor, bubble_parameters, std::move(callback));
++      &browser_.get(), avatar->GetBubbleAnchor(*browser_), bubble_parameters,
++      std::move(callback));
+ }
+ 
+ void SigninViewController::OnChromeSigninBubbleResult(
+diff --git a/chrome/browser/ui/startup/BUILD.gn b/chrome/browser/ui/startup/BUILD.gn
+--- a/chrome/browser/ui/startup/BUILD.gn
++++ b/chrome/browser/ui/startup/BUILD.gn
+@@ -346,6 +346,7 @@
+       "web_app_info_recorder_utils.cc",
+     ]
+     deps += [
++      "//build:branding_buildflags",
+       "//chrome/browser/ui/startup/default_browser_prompt",
+       "//chrome/browser/ui/views/profiles:profile_picker_utils",
+       "//chrome/browser/ui/web_applications",
+diff --git a/chrome/browser/ui/startup/default_browser_prompt/BUILD.gn b/chrome/browser/ui/startup/default_browser_prompt/BUILD.gn
+--- a/chrome/browser/ui/startup/default_browser_prompt/BUILD.gn
++++ b/chrome/browser/ui/startup/default_browser_prompt/BUILD.gn
+@@ -1,6 +1,8 @@
+ # Copyright 2025 The Chromium Authors
+ # Use of this source code is governed by a BSD-style license that can be
+ # found in the LICENSE file.
++
++import("//build/config/chrome_build.gni")
+ 
+ assert(is_win || is_mac || is_linux,
+        "Default browser prompts exist only on non-Chromeos desktop platforms")
+@@ -50,11 +52,6 @@
+ 
+ source_set("impl") {
+   sources = [
+-    "default_browser_bubble_dialog.cc",
+-    "default_browser_bubble_dialog_manager.cc",
+-    "default_browser_infobar_delegate.cc",
+-    "default_browser_infobar_manager.cc",
+-    "default_browser_modal_dialog_manager.cc",
+     "default_browser_prompt.cc",
+     "default_browser_prompt_manager.cc",
+     "default_browser_prompt_prefs.cc",
+@@ -63,6 +60,7 @@
+ 
+   deps = [
+     ":default_browser_prompt",
++    "//build:branding_buildflags",
+     "//chrome/app:branded_strings",
+     "//chrome/app:generated_resources",
+     "//chrome/app/theme:chrome_unscaled_resources_grit",
+@@ -79,7 +77,6 @@
+     "//chrome/browser/ui/tabs:tab_strip",
+     "//chrome/browser/ui/views/frame:toolbar_button_provider",
+     "//chrome/browser/ui/views/toolbar",
+-    "//chrome/browser/ui/webui/default_browser:default_browser_modal",
+     "//components/infobars/content",
+     "//components/infobars/core",
+     "//components/omnibox/browser",
+@@ -91,6 +88,17 @@
+     "//ui/actions",
+     "//ui/base",
+   ]
++
++  if (!is_huazhu_browser) {
++    sources += [
++      "default_browser_bubble_dialog.cc",
++      "default_browser_bubble_dialog_manager.cc",
++      "default_browser_infobar_delegate.cc",
++      "default_browser_infobar_manager.cc",
++      "default_browser_modal_dialog_manager.cc",
++    ]
++    deps += [ "//chrome/browser/ui/webui/default_browser:default_browser_modal" ]
++  }
+ 
+   if (is_win) {
+     deps += [
+diff --git a/chrome/browser/ui/startup/default_browser_prompt/default_browser_prompt_manager.cc b/chrome/browser/ui/startup/default_browser_prompt/default_browser_prompt_manager.cc
+--- a/chrome/browser/ui/startup/default_browser_prompt/default_browser_prompt_manager.cc
++++ b/chrome/browser/ui/startup/default_browser_prompt/default_browser_prompt_manager.cc
+@@ -10,13 +10,16 @@
+ #include "base/memory/singleton.h"
+ #include "base/time/time.h"
+ #include "base/timer/timer.h"
++#include "build/branding_buildflags.h"
+ #include "build/build_config.h"
+ #include "chrome/browser/browser_process.h"
+ #include "chrome/browser/default_browser/default_browser_controller.h"
+ #include "chrome/browser/default_browser/default_browser_manager.h"
+ #include "chrome/browser/ui/startup/default_browser_prompt/default_browser_bubble_dialog_manager.h"
+ #include "chrome/browser/ui/startup/default_browser_prompt/default_browser_infobar_manager.h"
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/ui/startup/default_browser_prompt/default_browser_modal_dialog_manager.h"
++#endif
+ #include "chrome/browser/ui/startup/default_browser_prompt/default_browser_surface_manager.h"
+ #include "chrome/browser/ui/ui_features.h"
+ #include "chrome/common/pref_names.h"
+@@ -37,9 +40,8 @@
+ #include "chrome/installer/util/shell_util.h"
+ #endif
+ 
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ namespace {
+-
+-using default_browser::DefaultBrowserManager;
+ using default_browser::DefaultBrowserPromptSurface;
+ 
+ bool ShouldShowPrompts() {
+@@ -126,6 +128,7 @@
+ #endif  // BUILDFLAG(IS_WIN)
+ 
+ }  // namespace
++#endif
+ 
+ // static
+ DefaultBrowserPromptManager* DefaultBrowserPromptManager::GetInstance() {
+@@ -144,6 +147,9 @@
+ }
+ 
+ bool DefaultBrowserPromptManager::MaybeShowPrompt() {
++#if BUILDFLAG(HUAZHU_BROWSER)
++  return false;
++#else
+   SetAppMenuItemVisibility(true);
+ 
+   if (!ShouldShowPrompts()) {
+@@ -172,6 +178,7 @@
+   ShowPrompts(/*can_pin_to_taskbar=*/false);
+   return true;
+ #endif  // BUILDFLAG(IS_WIN)
++#endif
+ }
+ 
+ void DefaultBrowserPromptManager::OnCanPinToTaskbarResult(
+@@ -180,6 +187,7 @@
+ }
+ 
+ void DefaultBrowserPromptManager::ShowPrompts(bool can_pin_to_taskbar) {
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   DefaultBrowserPromptSurface prompt_surface = GetPromptSurface();
+ 
+   switch (prompt_surface) {
+@@ -205,6 +213,7 @@
+   CHECK(prompt_surface_manager_);
+ 
+   prompt_surface_manager_->Show(can_pin_to_taskbar);
++#endif
+ }
+ 
+ void DefaultBrowserPromptManager::CloseAllPrompts(CloseReason close_reason) {
+diff --git a/chrome/browser/ui/startup/first_run_service.cc b/chrome/browser/ui/startup/first_run_service.cc
+--- a/chrome/browser/ui/startup/first_run_service.cc
++++ b/chrome/browser/ui/startup/first_run_service.cc
+@@ -12,6 +12,7 @@
+ #include "base/functional/bind.h"
+ #include "base/metrics/histogram_functions.h"
+ #include "base/no_destructor.h"
++#include "build/branding_buildflags.h"
+ #include "chrome/browser/browser_process.h"
+ #include "chrome/browser/first_run/first_run.h"
+ #include "chrome/browser/profiles/profile.h"
+@@ -47,6 +48,9 @@
+ }
+ 
+ bool IsFirstRunEligibleProcess() {
++#if BUILDFLAG(HUAZHU_BROWSER)
++  return false;
++#else
+   if (!first_run::IsChromeFirstRun()) {
+     return false;
+   }
+@@ -57,6 +61,7 @@
+   // affected tests to handle correctly the FRE opening instead of a tab.
+   return !base::CommandLine::ForCurrentProcess()->HasSwitch(
+       switches::kNoFirstRun);
++#endif
+ }
+ 
+ void SetFirstRunFinished(ProfilePicker::FirstRunFinishReason reason) {
+diff --git a/chrome/browser/ui/startup/startup_browser_creator_impl.cc b/chrome/browser/ui/startup/startup_browser_creator_impl.cc
+--- a/chrome/browser/ui/startup/startup_browser_creator_impl.cc
++++ b/chrome/browser/ui/startup/startup_browser_creator_impl.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/ui/startup/startup_browser_creator_impl.h"
++
++#include "build/branding_buildflags.h"
+ 
+ #include <stddef.h>
+ 
+@@ -100,7 +102,9 @@
+ #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
+ #include "chrome/browser/search_integrity/search_integrity.h"
+ #include "chrome/browser/search_integrity/search_integrity_factory.h"
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ #include "chrome/browser/ui/webui/whats_new/whats_new_fetcher.h"
++#endif
+ #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
+ 
+ namespace {
+@@ -383,7 +387,8 @@
+       continue;
+     }
+ 
+-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
++#if !BUILDFLAG(HUAZHU_BROWSER) && \
++    (BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX))
+     // Start the What's New fetch but don't add the tab at this point. The tab
+     // will open as the foreground tab only if the remote content can be
+     // retrieved successfully. This prevents needing to automatically close the
+diff --git a/chrome/browser/ui/ui_features.cc b/chrome/browser/ui/ui_features.cc
+--- a/chrome/browser/ui/ui_features.cc
++++ b/chrome/browser/ui/ui_features.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/ui/ui_features.h"
++
++#include "build/branding_buildflags.h"
+ 
+ #include "base/feature_list.h"
+ #include "base/metrics/field_trial_params.h"
+@@ -404,6 +406,7 @@
+ BASE_FEATURE(kWebUIMediaButton, base::FEATURE_DISABLED_BY_DEFAULT);
+ BASE_FEATURE(kWebUIGlicButton, base::FEATURE_DISABLED_BY_DEFAULT);
+ 
++#if !BUILDFLAG(HUAZHU_BROWSER)
+ bool IsWebUIReloadButtonEnabled() {
+   return base::FeatureList::IsEnabled(features::kInitialWebUI) &&
+          (base::FeatureList::IsEnabled(features::kWebUIToolbar) ||
+@@ -512,6 +515,7 @@
+           IsWebUIPerformanceInterventionButtonEnabled() &&
+           IsWebUIGlicButtonEnabled());
+ }
++#endif  // !BUILDFLAG(HUAZHU_BROWSER)
+ #endif  // !BUILDFLAG(IS_ANDROID)
+ 
+ #if BUILDFLAG(IS_ANDROID)
+diff --git a/chrome/browser/ui/ui_features.h b/chrome/browser/ui/ui_features.h
+--- a/chrome/browser/ui/ui_features.h
++++ b/chrome/browser/ui/ui_features.h
+@@ -10,6 +10,7 @@
+ 
+ #include "base/feature_list.h"
+ #include "base/metrics/field_trial_params.h"
++#include "build/branding_buildflags.h"
+ #include "build/build_config.h"
+ #include "chrome/common/buildflags.h"
+ #include "extensions/buildflags/buildflags.h"
+@@ -343,6 +344,27 @@
+ 
+ #if !BUILDFLAG(IS_ANDROID)
+ 
++BASE_DECLARE_FEATURE(kWebUIAvatarButton);
++BASE_DECLARE_FEATURE(kWebUIMediaButton);
++BASE_DECLARE_FEATURE(kWebUIGlicButton);
++
++#if BUILDFLAG(HUAZHU_BROWSER)
++inline constexpr bool IsWebUIReloadButtonEnabled() { return false; }
++inline constexpr bool IsWebUIHomeButtonEnabled() { return false; }
++inline constexpr bool IsWebUIBatterySaverButtonEnabled() { return false; }
++inline constexpr bool IsWebUIBackForwardButtonEnabled() { return false; }
++inline constexpr bool IsWebUIPinnedToolbarActionsEnabled() { return false; }
++inline constexpr bool IsWebUIExtensionsContainerEnabled() { return false; }
++inline constexpr bool IsWebUISplitTabsButtonEnabled() { return false; }
++inline constexpr bool IsWebUIAvatarButtonEnabled() { return false; }
++inline constexpr bool IsWebUIMediaButtonEnabled() { return false; }
++inline constexpr bool IsWebUIGlicButtonEnabled() { return false; }
++inline constexpr bool IsWebUIPerformanceInterventionButtonEnabled() { return false; }
++inline constexpr bool IsWebUIAppMenuButtonEnabled() { return false; }
++inline constexpr bool IsWebUILocationBarEnabled() { return false; }
++inline constexpr bool IsWebUIToolbarEnabled() { return false; }
++inline constexpr bool IsWebUIToolbarFullyEnabled() { return false; }
++#else
+ bool IsWebUIReloadButtonEnabled();
+ 
+ bool IsWebUIHomeButtonEnabled();
+@@ -357,16 +379,10 @@
+ 
+ bool IsWebUISplitTabsButtonEnabled();
+ 
+-// Controls whether the WebUI version of the Avatar Button is used.
+-BASE_DECLARE_FEATURE(kWebUIAvatarButton);
+ bool IsWebUIAvatarButtonEnabled();
+ 
+-// Controls whether the WebUI version of the Media Button is used.
+-BASE_DECLARE_FEATURE(kWebUIMediaButton);
+ bool IsWebUIMediaButtonEnabled();
+ 
+-// Controls whether the WebUI version of the Glic Button is used.
+-BASE_DECLARE_FEATURE(kWebUIGlicButton);
+ bool IsWebUIGlicButtonEnabled();
+ 
+ bool IsWebUIPerformanceInterventionButtonEnabled();
+@@ -380,6 +396,7 @@
+ 
+ // Returns true if all toolbar controls are being handled by WebUI.
+ bool IsWebUIToolbarFullyEnabled();
++#endif
+ #endif  // !BUILDFLAG(IS_ANDROID)
+ 
+ // Controls whether to show a toast for Chrome non milestone update.
+diff --git a/chrome/browser/ui/web_applications/web_app_launch_utils.cc b/chrome/browser/ui/web_applications/web_app_launch_utils.cc
+--- a/chrome/browser/ui/web_applications/web_app_launch_utils.cc
++++ b/chrome/browser/ui/web_applications/web_app_launch_utils.cc
+@@ -56,7 +56,6 @@
+ #include "chrome/browser/ui/tabs/tab_model.h"
+ #include "chrome/browser/ui/tabs/tab_strip_model.h"
+ #include "chrome/browser/ui/unload_controller.h"
+-#include "chrome/browser/ui/views/frame/browser_view.h"
+ #include "chrome/browser/ui/web_applications/app_browser_controller.h"
+ #include "chrome/browser/ui/web_applications/web_app_browser_controller.h"
+ #include "chrome/browser/ui/web_applications/web_app_launch_navigation_handle_user_data.h"
+@@ -94,6 +93,7 @@
+ #include "third_party/blink/public/common/renderer_preferences/renderer_preferences.h"
+ #include "third_party/blink/public/mojom/manifest/display_mode.mojom-shared.h"
+ #include "third_party/blink/public/mojom/manifest/manifest_launch_handler.mojom-shared.h"
++#include "ui/base/base_window.h"
+ #include "ui/base/mojom/window_show_state.mojom.h"
+ #include "ui/base/page_transition_types.h"
+ #include "ui/base/ui_base_types.h"
+@@ -982,7 +982,7 @@
+     tab_strip_model->ActivateTabAt(tab_index);
+   }
+   // This call will un-minimize the window.
+-  CHECK_DEREF(BrowserView::GetBrowserViewForBrowser(browser)).Activate();
++  CHECK_DEREF(browser->GetWindow()).Activate();
+ }
+ 
+ }  // namespace web_app
+diff --git a/chrome/browser/ui/web_modal/BUILD.gn b/chrome/browser/ui/web_modal/BUILD.gn
+--- a/chrome/browser/ui/web_modal/BUILD.gn
++++ b/chrome/browser/ui/web_modal/BUILD.gn
+@@ -3,6 +3,20 @@
+ # found in the LICENSE file.
+ 
+ assert(!is_android)
++
++source_set("widget_modal_dialog_host") {
++  public = [ "widget_modal_dialog_host.h" ]
++  sources = [ "widget_modal_dialog_host.cc" ]
++  public_deps = [
++    "//base",
++    "//components/web_modal",
++    "//ui/gfx/geometry",
++  ]
++  deps = [
++    "//chrome/browser/ui/browser_window",
++    "//ui/views",
++  ]
++}
+ 
+ source_set("browser_window_modal_dialog_delegate") {
+   public = [ "browser_window_modal_dialog_delegate.h" ]
+diff --git a/chrome/browser/ui/web_modal/widget_modal_dialog_host.cc b/chrome/browser/ui/web_modal/widget_modal_dialog_host.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/web_modal/widget_modal_dialog_host.cc
+@@ -0,0 +1,65 @@
++// Copyright 2025 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/ui/web_modal/widget_modal_dialog_host.h"
++
++#include <utility>
++
++#include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
++#include "ui/views/widget/widget.h"
++
++WidgetModalDialogHost::WidgetModalDialogHost(
++    BrowserWindowInterface& browser,
++    views::Widget& widget,
++    base::RepeatingCallback<gfx::Rect()> contents_bounds,
++    int top_offset)
++    : browser_(browser),
++      widget_(widget),
++      contents_bounds_(std::move(contents_bounds)),
++      top_offset_(top_offset) {}
++
++WidgetModalDialogHost::~WidgetModalDialogHost() {
++  observers_.Notify(&web_modal::ModalDialogHostObserver::OnHostDestroying);
++}
++
++void WidgetModalDialogHost::NotifyPositionRequiresUpdate() {
++  observers_.Notify(
++      &web_modal::ModalDialogHostObserver::OnPositionRequiresUpdate);
++}
++
++gfx::Size WidgetModalDialogHost::GetMaximumDialogSize() {
++  return contents_bounds_.Run().size();
++}
++
++gfx::NativeView WidgetModalDialogHost::GetHostView() const {
++  return widget_->GetNativeView();
++}
++
++bool WidgetModalDialogHost::ShouldActivateDialog() const {
++  return GlobalBrowserCollection::GetInstance()->GetLastActiveBrowser() ==
++         &*browser_;
++}
++
++gfx::Point WidgetModalDialogHost::GetDialogPosition(
++    const gfx::Size& size) {
++  gfx::Rect contents_bounds = contents_bounds_.Run();
++  gfx::Rect window_bounds = widget_->GetWindowBoundsInScreen();
++
++  // We're expected to provide coordinates relative to the hosting view.
++  contents_bounds -= window_bounds.OffsetFromOrigin();
++
++  return gfx::Point(
++      contents_bounds.x() + (contents_bounds.width() - size.width()) / 2,
++      contents_bounds.y() + top_offset_);
++}
++
++void WidgetModalDialogHost::AddObserver(
++    web_modal::ModalDialogHostObserver* observer) {
++  observers_.AddObserver(observer);
++}
++
++void WidgetModalDialogHost::RemoveObserver(
++    web_modal::ModalDialogHostObserver* observer) {
++  observers_.RemoveObserver(observer);
++}
+diff --git a/chrome/browser/ui/web_modal/widget_modal_dialog_host.h b/chrome/browser/ui/web_modal/widget_modal_dialog_host.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/web_modal/widget_modal_dialog_host.h
+@@ -0,0 +1,49 @@
++// Copyright 2025 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_WEB_MODAL_WIDGET_MODAL_DIALOG_HOST_H_
++#define CHROME_BROWSER_UI_WEB_MODAL_WIDGET_MODAL_DIALOG_HOST_H_
++
++#include "base/functional/callback.h"
++#include "base/memory/raw_ref.h"
++#include "base/observer_list.h"
++#include "components/web_modal/web_contents_modal_dialog_host.h"
++#include "ui/gfx/geometry/rect.h"
++
++class BrowserWindowInterface;
++
++namespace views {
++class Widget;
++}
++
++class WidgetModalDialogHost
++    : public web_modal::WebContentsModalDialogHost {
++ public:
++  WidgetModalDialogHost(BrowserWindowInterface& browser,
++                        views::Widget& widget,
++                        base::RepeatingCallback<gfx::Rect()> contents_bounds,
++                        int top_offset = 0);
++  ~WidgetModalDialogHost() override;
++
++  // web_modal::WebContentsModalDialogHost:
++  void NotifyPositionRequiresUpdate() override;
++
++  gfx::NativeView GetHostView() const override;
++  gfx::Point GetDialogPosition(const gfx::Size& size) override;
++  bool ShouldActivateDialog() const override;
++  gfx::Size GetMaximumDialogSize() override;
++
++  void AddObserver(web_modal::ModalDialogHostObserver* observer) override;
++  void RemoveObserver(web_modal::ModalDialogHostObserver* observer) override;
++
++ private:
++  base::ObserverList<web_modal::ModalDialogHostObserver> observers_;
++
++  const raw_ref<BrowserWindowInterface> browser_;
++  const raw_ref<views::Widget> widget_;
++  const base::RepeatingCallback<gfx::Rect()> contents_bounds_;
++  const int top_offset_;
++};
++
++#endif  // CHROME_BROWSER_UI_WEB_MODAL_WIDGET_MODAL_DIALOG_HOST_H_
+diff --git a/chrome/browser/ui/webui_browser/BUILD.gn b/chrome/browser/ui/webui_browser/BUILD.gn
+--- a/chrome/browser/ui/webui_browser/BUILD.gn
++++ b/chrome/browser/ui/webui_browser/BUILD.gn
+@@ -2,6 +2,7 @@
+ # Use of this source code is governed by a BSD-style license that can be
+ # found in the LICENSE file.
+ 
++import("//build/config/chrome_build.gni")
+ import("//mojo/public/tools/bindings/mojom.gni")
+ 
+ assert(!is_android)
+@@ -11,161 +12,173 @@
+ }
+ 
+ source_set("webui_browser") {
+-  sources = [
+-    "browser_elements_webui_browser.h",
+-    "find_bar_owner_webui_browser.h",
+-    "webui_browser_exclusive_access_context.h",
+-    "webui_browser_side_panel_ui.h",
+-    "webui_browser_ui.h",
+-    "webui_browser_window.h",
+-    "webui_stub_location_bar.h",
+-    "zoom_bubble_manager_webui_browser.h",
+-  ]
+-  public_deps = [
+-    ":browser_mojo_bindings",
+-    ":headers",
+-    "//base",
+-    "//chrome/browser/ui:unload_controller",
+-    "//chrome/browser/ui/bookmarks",
+-    "//chrome/browser/ui/exclusive_access",
+-    "//chrome/browser/ui/location_bar",
+-    "//chrome/browser/ui/side_panel",
+-    "//chrome/browser/ui/side_panel:side_panel_views_dependent",
+-    "//chrome/browser/ui/views:find_bar_owner",
+-    "//chrome/browser/ui/views/exclusive_access",
+-    "//chrome/browser/ui/views/interaction",
+-    "//chrome/browser/ui/views/location_bar",
+-    "//chrome/browser/ui/views/side_panel",
+-    "//chrome/browser/ui/webui/cr_components/searchbox",
+-    "//chrome/browser/ui/webui/metrics_reporter",
+-    "//chrome/browser/ui/webui/webui_toolbar",
+-    "//components/browser_apis/bookmarks",
+-    "//components/browser_apis/tab_drag:mojom",
+-    "//components/browser_apis/tab_strip:mojom_experiment",
+-    "//components/browser_apis/tab_strip:mojom_ui_controller",
+-    "//components/browser_apis/ui_controllers/toolbar:mojom",
+-    "//components/guest_contents/common:mojom",
+-    "//content/public/browser",
+-    "//ui/base/unowned_user_data",
+-    "//ui/color",
+-    "//ui/color:color_provider_key",
+-    "//ui/views",
+-    "//ui/webui",
+-  ]
+-
+-  deps = [ "//chrome/browser/ui:browser_window_header" ]
++  if (is_huazhu_browser) {
++    public_deps = [ ":headers" ]
++  } else {
++    sources = [
++      "browser_elements_webui_browser.h",
++      "find_bar_owner_webui_browser.h",
++      "webui_browser_side_panel_ui.h",
++      "webui_browser_ui.h",
++      "webui_browser_window.h",
++      "webui_stub_location_bar.h",
++      "zoom_bubble_manager_webui_browser.h",
++    ]
++    public_deps = [
++      ":browser_mojo_bindings",
++      ":headers",
++      "//base",
++      "//chrome/browser/ui:unload_controller",
++      "//chrome/browser/ui/bookmarks",
++      "//chrome/browser/ui/exclusive_access",
++      "//chrome/browser/ui/location_bar",
++      "//chrome/browser/ui/side_panel",
++      "//chrome/browser/ui/side_panel:side_panel_views_dependent",
++      "//chrome/browser/ui/views:find_bar_owner",
++      "//chrome/browser/ui/views/exclusive_access",
++      "//chrome/browser/ui/views/interaction",
++      "//chrome/browser/ui/views/location_bar",
++      "//chrome/browser/ui/views/side_panel",
++      "//chrome/browser/ui/webui/cr_components/searchbox",
++      "//chrome/browser/ui/webui/metrics_reporter",
++      "//chrome/browser/ui/webui/webui_toolbar",
++      "//components/browser_apis/bookmarks",
++      "//components/browser_apis/tab_drag:mojom",
++      "//components/browser_apis/tab_strip:mojom_experiment",
++      "//components/browser_apis/tab_strip:mojom_ui_controller",
++      "//components/browser_apis/ui_controllers/toolbar:mojom",
++      "//components/guest_contents/common:mojom",
++      "//content/public/browser",
++      "//ui/base/unowned_user_data",
++      "//ui/color",
++      "//ui/color:color_provider_key",
++      "//ui/views",
++      "//ui/webui",
++    ]
++
++    deps = [ "//chrome/browser/ui:browser_window_header" ]
++  }
+ }
+ 
+ source_set("impl") {
+-  sources = [
+-    "bookmark_bar_page_handler.cc",
+-    "bookmark_bar_page_handler.h",
+-    "browser_elements_webui_browser.cc",
+-    "find_bar_owner_webui_browser.cc",
+-    "webui_browser.cc",
+-    "webui_browser_client_view.cc",
+-    "webui_browser_client_view.h",
+-    "webui_browser_exclusive_access_context.cc",
+-    "webui_browser_modal_dialog_host.cc",
+-    "webui_browser_modal_dialog_host.h",
+-    "webui_browser_page_handler.cc",
+-    "webui_browser_page_handler.h",
+-    "webui_browser_side_panel_ui.cc",
+-    "webui_browser_ui.cc",
+-    "webui_browser_web_contents_delegate.cc",
+-    "webui_browser_web_contents_delegate.h",
+-    "webui_browser_window.cc",
+-    "webui_stub_location_bar.cc",
+-    "zoom_bubble_manager_webui_browser.cc",
+-  ]
+-
+-  if (is_mac) {
+-    sources += [ "webui_browser_window_mac.mm" ]
+-  }
+-
+-  deps = [
+-    ":browser_mojo_bindings",
+-    ":webui_browser",
+-    "//base",
+-    "//chrome/browser/app_mode",
+-    "//chrome/browser/bookmarks",
+-    "//chrome/browser/contextual_search",
+-    "//chrome/browser/devtools",
+-    "//chrome/browser/extensions",
+-    "//chrome/browser/profiles",
+-    "//chrome/browser/resources/webui_browser:resources",
+-    "//chrome/browser/resources/webui_toolbar_shared:resources",
+-    "//chrome/browser/themes",
+-    "//chrome/browser/ui:accelerator_table",
+-    "//chrome/browser/ui:browser_command_controller",
+-    "//chrome/browser/ui:browser_commands",
+-    "//chrome/browser/ui:browser_init_state",
+-    "//chrome/browser/ui:browser_window_header",
+-    "//chrome/browser/ui:browser_window_state",
+-    "//chrome/browser/ui:browser_window_theme_observer",
+-    "//chrome/browser/ui/bookmarks",
+-    "//chrome/browser/ui/browser_active_state_manager",
+-    "//chrome/browser/ui/browser_web_contents_delegate",
+-    "//chrome/browser/ui/browser_window",
+-    "//chrome/browser/ui/extensions",
+-    "//chrome/browser/ui/find_bar",
+-    "//chrome/browser/ui/fullscreen",
+-    "//chrome/browser/ui/location_bar",
+-    "//chrome/browser/ui/side_panel",
+-    "//chrome/browser/ui/side_panel:side_panel_views_dependent",
+-    "//chrome/browser/ui/tabs:tabs_public",
+-    "//chrome/browser/ui/tabs/tab_drag_api",
+-    "//chrome/browser/ui/tabs/tab_drag_api:impl",
+-    "//chrome/browser/ui/tabs/tab_strip_api",
+-    "//chrome/browser/ui/tabs/tab_strip_api/controllers",
+-    "//chrome/browser/ui/toolbar",
+-    "//chrome/browser/ui/views:bubble_anchor_util_views",
+-    "//chrome/browser/ui/views:find_bar_views",
+-    "//chrome/browser/ui/views:tab_search_bubble_host",
+-    "//chrome/browser/ui/views/exclusive_access",
+-    "//chrome/browser/ui/views/page_info",
+-    "//chrome/browser/ui/views/profiles:profile_menu_coordinator",
+-    "//chrome/browser/ui/views/toolbar",
+-    "//chrome/browser/ui/views/translate",
+-    "//chrome/browser/ui/views/zoom",
+-    "//chrome/browser/ui/web_applications",
+-    "//chrome/browser/ui/webui:favicon_source",
+-    "//chrome/browser/ui/webui/searchbox",
+-    "//chrome/browser/ui/webui/util",
+-    "//chrome/browser/ui/webui/webui_toolbar:impl",
+-    "//chrome/browser/ui/window_feature_controller",
+-    "//chrome/browser/ui/window_metadata",
+-    "//chrome/browser/ui/zoom:browser_window_zoom_observer",
+-    "//chrome/common:chrome_features",
+-    "//components/browser_apis/tab_strip/resources",
+-    "//components/browser_apis/ui_controllers/toolbar:mojom",
+-    "//components/guest_contents/browser",
+-    "//components/input",
+-    "//components/omnibox/browser:vector_icons",
+-    "//components/sharing_message",
+-    "//components/surface_embed/browser",
+-    "//components/surface_embed/common",
+-    "//content/public/browser",
+-    "//services/network/public/mojom",
+-    "//ui/base",
+-    "//ui/content_accelerators",
+-    "//ui/views",
+-    "//ui/views/controls/webview",
+-    "//ui/webui/tracked_element",
+-  ]
+-
+-  if (is_chromeos) {
+-    deps += [ "//chrome/browser/ui/ash/system_web_apps" ]
+-  }
+-
+-  if (is_mac) {
+-    deps += [
+-      "//chrome/browser:global_keyboard_shortcuts_mac",
+-      "//chrome/browser/apps/app_shim",
+-      "//chrome/browser/ui/cocoa",
+-      "//components/remote_cocoa/app_shim",
+-      "//ui/base/accelerators/global_accelerator_listener",
+-    ]
++  if (is_huazhu_browser) {
++    sources = [ "webui_browser.cc" ]
++    deps = [
++      ":headers",
++      "//base",
++      "//build:branding_buildflags",
++      "//chrome/common",
++      "//content/public/browser",
++    ]
++  } else {
++    sources = [
++      "bookmark_bar_page_handler.cc",
++      "bookmark_bar_page_handler.h",
++      "browser_elements_webui_browser.cc",
++      "find_bar_owner_webui_browser.cc",
++      "webui_browser.cc",
++      "webui_browser_client_view.cc",
++      "webui_browser_client_view.h",
++      "webui_browser_page_handler.cc",
++      "webui_browser_page_handler.h",
++      "webui_browser_side_panel_ui.cc",
++      "webui_browser_ui.cc",
++      "webui_browser_web_contents_delegate.cc",
++      "webui_browser_web_contents_delegate.h",
++      "webui_browser_window.cc",
++      "webui_stub_location_bar.cc",
++      "zoom_bubble_manager_webui_browser.cc",
++    ]
++
++    if (is_mac) {
++      sources += [ "webui_browser_window_mac.mm" ]
++    }
++
++    deps = [
++      ":browser_mojo_bindings",
++      ":webui_browser",
++      "//base",
++      "//chrome/browser/app_mode",
++      "//chrome/browser/bookmarks",
++      "//chrome/browser/contextual_search",
++      "//chrome/browser/devtools",
++      "//chrome/browser/extensions",
++      "//chrome/browser/profiles",
++      "//chrome/browser/resources/webui_browser:resources",
++      "//chrome/browser/resources/webui_toolbar_shared:resources",
++      "//chrome/browser/themes",
++      "//chrome/browser/ui:accelerator_table",
++      "//chrome/browser/ui:browser_command_controller",
++      "//chrome/browser/ui:browser_commands",
++      "//chrome/browser/ui:browser_init_state",
++      "//chrome/browser/ui:browser_window_header",
++      "//chrome/browser/ui:browser_window_state",
++      "//chrome/browser/ui:browser_window_theme_observer",
++      "//chrome/browser/ui/bookmarks",
++      "//chrome/browser/ui/browser_active_state_manager",
++      "//chrome/browser/ui/browser_web_contents_delegate",
++      "//chrome/browser/ui/browser_window",
++      "//chrome/browser/ui/extensions",
++      "//chrome/browser/ui/find_bar",
++      "//chrome/browser/ui/fullscreen",
++      "//chrome/browser/ui/location_bar",
++      "//chrome/browser/ui/side_panel",
++      "//chrome/browser/ui/side_panel:side_panel_views_dependent",
++      "//chrome/browser/ui/tabs:tabs_public",
++      "//chrome/browser/ui/tabs/tab_drag_api",
++      "//chrome/browser/ui/tabs/tab_drag_api:impl",
++      "//chrome/browser/ui/tabs/tab_strip_api",
++      "//chrome/browser/ui/tabs/tab_strip_api/controllers",
++      "//chrome/browser/ui/toolbar",
++      "//chrome/browser/ui/views:bubble_anchor_util_views",
++      "//chrome/browser/ui/views:find_bar_views",
++      "//chrome/browser/ui/views:tab_search_bubble_host",
++      "//chrome/browser/ui/views/exclusive_access",
++      "//chrome/browser/ui/views/page_info",
++      "//chrome/browser/ui/views/profiles:profile_menu_coordinator",
++      "//chrome/browser/ui/views/toolbar",
++      "//chrome/browser/ui/views/translate",
++      "//chrome/browser/ui/views/zoom",
++      "//chrome/browser/ui/web_applications",
++      "//chrome/browser/ui/web_modal:widget_modal_dialog_host",
++      "//chrome/browser/ui/webui:favicon_source",
++      "//chrome/browser/ui/webui/searchbox",
++      "//chrome/browser/ui/webui/util",
++      "//chrome/browser/ui/webui/webui_toolbar:impl",
++      "//chrome/browser/ui/window_feature_controller",
++      "//chrome/browser/ui/window_metadata",
++      "//chrome/browser/ui/zoom:browser_window_zoom_observer",
++      "//chrome/common:chrome_features",
++      "//components/browser_apis/tab_strip/resources",
++      "//components/browser_apis/ui_controllers/toolbar:mojom",
++      "//components/guest_contents/browser",
++      "//components/input",
++      "//components/omnibox/browser:vector_icons",
++      "//components/sharing_message",
++      "//components/surface_embed/browser",
++      "//components/surface_embed/common",
++      "//content/public/browser",
++      "//services/network/public/mojom",
++      "//ui/base",
++      "//ui/content_accelerators",
++      "//ui/views",
++      "//ui/views/controls/webview",
++      "//ui/webui/tracked_element",
++    ]
++
++    if (is_chromeos) {
++      deps += [ "//chrome/browser/ui/ash/system_web_apps" ]
++    }
++
++    if (is_mac) {
++      deps += [
++        "//chrome/browser:global_keyboard_shortcuts_mac",
++        "//chrome/browser/apps/app_shim",
++        "//chrome/browser/ui/cocoa",
++        "//components/remote_cocoa/app_shim",
++        "//ui/base/accelerators/global_accelerator_listener",
++      ]
++    }
+   }
+ }
+ 
+diff --git a/chrome/browser/ui/webui_browser/webui_browser.cc b/chrome/browser/ui/webui_browser/webui_browser.cc
+--- a/chrome/browser/ui/webui_browser/webui_browser.cc
++++ b/chrome/browser/ui/webui_browser/webui_browser.cc
+@@ -4,6 +4,7 @@
+ 
+ #include "chrome/browser/ui/webui_browser/webui_browser.h"
+ 
++#include "build/branding_buildflags.h"
+ #include "base/feature_list.h"
+ #include "chrome/browser/ui/webui_browser/webui_browser_window.h"
+ #include "chrome/common/chrome_features.h"
+@@ -15,14 +16,20 @@
+ namespace webui_browser {
+ 
+ bool IsWebUIBrowserEnabled() {
++#if BUILDFLAG(HUAZHU_BROWSER)
++  return false;
++#else
+   return base::FeatureList::IsEnabled(features::kWebium);
++#endif
+ }
+ 
+ bool IsBrowserUIWebContents(content::WebContents* web_contents) {
++#if !BUILDFLAG(HUAZHU_BROWSER)
+   if (IsWebUIBrowserEnabled() &&
+       WebUIBrowserWindow::FromWebShellWebContents(web_contents)) {
+     return true;
+   }
++#endif
+ 
+   if (web_contents->GetWebUI() && web_contents->GetWebUI()->GetController() &&
+       web_contents->GetWebUI()->GetController()->GetDisplayDisposition() ==
+diff --git a/chrome/browser/ui/webui_browser/webui_browser_exclusive_access_context.cc b/chrome/browser/ui/webui_browser/webui_browser_exclusive_access_context.cc
+deleted file mode 100644
+--- a/chrome/browser/ui/webui_browser/webui_browser_exclusive_access_context.cc
++++ /dev/null
+@@ -1,216 +0,0 @@
+-// Copyright 2025 The Chromium Authors
+-// Use of this source code is governed by a BSD-style license that can be
+-// found in the LICENSE file.
+-
+-#include "chrome/browser/ui/webui_browser/webui_browser_exclusive_access_context.h"
+-
+-#include "base/notimplemented.h"
+-#include "base/task/single_thread_task_runner.h"
+-#include "chrome/browser/platform_util.h"
+-#include "chrome/browser/ui/browser_window/public/browser_window_features.h"
+-#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+-#include "chrome/browser/ui/exclusive_access/exclusive_access_manager.h"
+-#include "chrome/browser/ui/fullscreen/browser_window_fullscreen_controller.h"
+-#include "chrome/browser/ui/tabs/tab_strip_model.h"
+-#include "chrome/browser/ui/views/exclusive_access/exclusive_access_bubble_views.h"
+-#include "chrome/browser/ui/webui_browser/webui_browser_window.h"
+-#include "content/public/browser/web_contents.h"
+-#include "ui/display/types/display_constants.h"
+-#include "ui/views/widget/widget.h"
+-
+-// TODO(webium): We support both browser and tab fullscreen by passing an enum
+-// through mojom in |WebUIBrowserWindow::ProcessFullscreen|, but this differs
+-// from normal browser behavior where the toolbar hides in browser fullscreen
+-// when navigating away from the NTP. Webium does not support that behavior yet.
+-
+-// TODO(webium): Support immersive mode on Mac and honor platform preferences
+-// like "Always show toolbar in fullscreen" on macOS and other platforms.
+-
+-DEFINE_USER_DATA(WebUIBrowserExclusiveAccessContext);
+-
+-// static
+-WebUIBrowserExclusiveAccessContext* WebUIBrowserExclusiveAccessContext::From(
+-    BrowserWindowInterface* browser) {
+-  return Get(browser->GetUnownedUserDataHost());
+-}
+-
+-WebUIBrowserExclusiveAccessContext::WebUIBrowserExclusiveAccessContext(
+-    Profile* profile,
+-    BrowserWindowInterface* browser,
+-    TabStripModel* tab_strip_model,
+-    views::Widget* widget,
+-    ui::AcceleratorProvider* accelerator_provider)
+-    : profile_(profile),
+-      browser_(browser),
+-      tab_strip_model_(tab_strip_model),
+-      widget_(widget),
+-      accelerator_provider_(accelerator_provider),
+-      scoped_unowned_user_data_(browser->GetUnownedUserDataHost(), *this) {}
+-
+-WebUIBrowserExclusiveAccessContext::~WebUIBrowserExclusiveAccessContext() =
+-    default;
+-
+-Profile* WebUIBrowserExclusiveAccessContext::GetProfile() {
+-  return profile_;
+-}
+-
+-void WebUIBrowserExclusiveAccessContext::EnterFullscreen(
+-    const url::Origin& origin,
+-    ExclusiveAccessBubbleType bubble_type,
+-    FullscreenTabParams fullscreen_tab_params) {
+-  const int64_t display_id = fullscreen_tab_params.display_id;
+-  if (IsFullscreen() && display_id == display::kInvalidDisplayId) {
+-    return;
+-  }
+-
+-  WebUIBrowserWindow::FromBrowser(browser_)->ProcessFullscreen(true);
+-}
+-
+-void WebUIBrowserExclusiveAccessContext::ExitFullscreen() {
+-  if (BrowserWindowFullscreenController::From(browser_)->IsForceFullscreen()) {
+-    return;
+-  }
+-
+-  if (!IsFullscreen()) {
+-    return;
+-  }
+-
+-  WebUIBrowserWindow::FromBrowser(browser_)->ProcessFullscreen(false);
+-}
+-
+-void WebUIBrowserExclusiveAccessContext::UpdateExclusiveAccessBubble(
+-    const ExclusiveAccessBubbleParams& params,
+-    ExclusiveAccessBubbleHideCallback first_hide_callback) {
+-  // Whether we should remove the bubble if it exists, or not show the bubble.
+-  bool should_close_bubble = false;
+-#if BUILDFLAG(IS_CHROMEOS)
+-  // Trusted pinned mode does not allow to escape. So do not show the bubble.
+-  should_close_bubble = platform_util::IsBrowserLockedFullscreen(browser_);
+-#endif
+-  if (!params.has_download) {
+-    // ...TYPE_NONE indicates deleting the bubble, except when used with
+-    // download.
+-    should_close_bubble |= params.type == EXCLUSIVE_ACCESS_BUBBLE_TYPE_NONE;
+-  }
+-
+-  if (should_close_bubble) {
+-    if (first_hide_callback) {
+-      std::move(first_hide_callback)
+-          .Run(ExclusiveAccessBubbleHideReason::kNotShown);
+-    }
+-
+-    // If we intend to close the bubble but it has already been deleted no
+-    // action is needed.
+-    if (!exclusive_access_bubble_) {
+-      return;
+-    }
+-    // Exit if we've already queued up a task to close the bubble.
+-    if (exclusive_access_bubble_destruction_task_id_) {
+-      return;
+-    }
+-    // `HideImmediately()` will trigger a callback for the current bubble with
+-    // `ExclusiveAccessBubbleHideReason::kInterrupted` if available.
+-    exclusive_access_bubble_->HideImmediately();
+-
+-    // Perform the destroy async. State updates in the exclusive access bubble
+-    // view may call back into this method. This otherwise results in
+-    // premature deletion of the bubble view and UAFs. See crbug.com/40063714.
+-    exclusive_access_bubble_destruction_task_id_ =
+-        exclusive_access_bubble_cancelable_task_tracker_.PostTask(
+-            base::SingleThreadTaskRunner::GetCurrentDefault().get(), FROM_HERE,
+-            base::BindOnce(&WebUIBrowserExclusiveAccessContext::
+-                               DestroyAnyExclusiveAccessBubble,
+-                           weak_ptr_factory_.GetWeakPtr()));
+-    return;
+-  }
+-
+-  if (exclusive_access_bubble_) {
+-    if (exclusive_access_bubble_destruction_task_id_) {
+-      // We previously posted a destruction task, but now we want to reuse the
+-      // bubble. Cancel the destruction task.
+-      exclusive_access_bubble_cancelable_task_tracker_.TryCancel(
+-          exclusive_access_bubble_destruction_task_id_.value());
+-      exclusive_access_bubble_destruction_task_id_.reset();
+-    }
+-    exclusive_access_bubble_->Update(params, std::move(first_hide_callback));
+-    return;
+-  }
+-
+-  exclusive_access_bubble_ = std::make_unique<ExclusiveAccessBubbleViews>(
+-      this, params, std::move(first_hide_callback));
+-}
+-
+-bool WebUIBrowserExclusiveAccessContext::IsExclusiveAccessBubbleDisplayed()
+-    const {
+-  return exclusive_access_bubble_ && (exclusive_access_bubble_->IsShowing() ||
+-                                      exclusive_access_bubble_->IsVisible());
+-}
+-
+-void WebUIBrowserExclusiveAccessContext::OnExclusiveAccessUserInput() {
+-  if (exclusive_access_bubble_.get()) {
+-    exclusive_access_bubble_->OnUserInput();
+-  }
+-}
+-
+-content::WebContents*
+-WebUIBrowserExclusiveAccessContext::GetWebContentsForExclusiveAccess() {
+-  return tab_strip_model_->GetActiveWebContents();
+-}
+-
+-bool WebUIBrowserExclusiveAccessContext::CanUserEnterFullscreen() const {
+-  return true;
+-}
+-
+-bool WebUIBrowserExclusiveAccessContext::CanUserExitFullscreen() const {
+-#if BUILDFLAG(IS_CHROMEOS)
+-  return !platform_util::IsBrowserLockedFullscreen(browser_);
+-#else
+-  return true;
+-#endif
+-}
+-
+-bool WebUIBrowserExclusiveAccessContext::IsFullscreen() const {
+-  return widget_->IsFullscreen();
+-}
+-
+-ExclusiveAccessManager*
+-WebUIBrowserExclusiveAccessContext::GetExclusiveAccessManager() {
+-  // The exclusive_access_manager is created in InitPostWindowConstruction,
+-  // so it might not be available during early initialization.
+-  auto* manager = ExclusiveAccessManager::From(browser_);
+-  DCHECK(manager) << "ExclusiveAccessManager should be initialized before use";
+-  return manager;
+-}
+-
+-ui::AcceleratorProvider*
+-WebUIBrowserExclusiveAccessContext::GetAcceleratorProvider() {
+-  return accelerator_provider_;
+-}
+-
+-gfx::NativeView WebUIBrowserExclusiveAccessContext::GetBubbleParentView()
+-    const {
+-  return widget_->GetNativeView();
+-}
+-
+-gfx::Rect WebUIBrowserExclusiveAccessContext::GetClientAreaBoundsInScreen()
+-    const {
+-  return widget_->GetClientAreaBoundsInScreen();
+-}
+-
+-bool WebUIBrowserExclusiveAccessContext::IsImmersiveModeEnabled() const {
+-  // TODO(webium): Once WebUIBrowserWindow has an ImmersiveModeController
+-  // instantiated in BrowserWindowFeatures, pass it into the constructor to make
+-  // the dependency clear. For now, return false as immersive mode is only
+-  // supported for BrowserView.
+-  NOTIMPLEMENTED();
+-  return false;
+-}
+-
+-gfx::Rect WebUIBrowserExclusiveAccessContext::GetTopContainerBoundsInScreen() {
+-  return gfx::Rect();
+-}
+-
+-void WebUIBrowserExclusiveAccessContext::DestroyAnyExclusiveAccessBubble() {
+-  exclusive_access_bubble_.reset();
+-  exclusive_access_bubble_destruction_task_id_.reset();
+-}
+diff --git a/chrome/browser/ui/webui_browser/webui_browser_exclusive_access_context.h b/chrome/browser/ui/webui_browser/webui_browser_exclusive_access_context.h
+deleted file mode 100644
+--- a/chrome/browser/ui/webui_browser/webui_browser_exclusive_access_context.h
++++ /dev/null
+@@ -1,102 +0,0 @@
+-// Copyright 2025 The Chromium Authors
+-// Use of this source code is governed by a BSD-style license that can be
+-// found in the LICENSE file.
+-
+-#ifndef CHROME_BROWSER_UI_WEBUI_BROWSER_WEBUI_BROWSER_EXCLUSIVE_ACCESS_CONTEXT_H_
+-#define CHROME_BROWSER_UI_WEBUI_BROWSER_WEBUI_BROWSER_EXCLUSIVE_ACCESS_CONTEXT_H_
+-
+-#include <memory>
+-#include <optional>
+-
+-#include "base/memory/raw_ptr.h"
+-#include "base/memory/weak_ptr.h"
+-#include "base/task/cancelable_task_tracker.h"
+-#include "chrome/browser/ui/exclusive_access/exclusive_access_context.h"
+-#include "chrome/browser/ui/views/exclusive_access/exclusive_access_bubble_views_context.h"
+-#include "ui/base/unowned_user_data/scoped_unowned_user_data.h"
+-
+-class BrowserWindowInterface;
+-class ExclusiveAccessBubbleViews;
+-class Profile;
+-class TabStripModel;
+-
+-namespace views {
+-class Widget;
+-}
+-
+-// Implements the exclusive access context and bubble context for
+-// WebUIBrowserWindow.
+-class WebUIBrowserExclusiveAccessContext
+-    : public ExclusiveAccessContext,
+-      public ExclusiveAccessBubbleViewsContext {
+- public:
+-  DECLARE_USER_DATA(WebUIBrowserExclusiveAccessContext);
+-
+-  // Returns the context for `browser`, or null if it does not have one
+-  // (i.e. `browser` is not a WebUI browser window).
+-  static WebUIBrowserExclusiveAccessContext* From(
+-      BrowserWindowInterface* browser);
+-
+-  WebUIBrowserExclusiveAccessContext(
+-      Profile* profile,
+-      BrowserWindowInterface* browser,
+-      TabStripModel* tab_strip_model,
+-      views::Widget* widget,
+-      ui::AcceleratorProvider* accelerator_provider);
+-  WebUIBrowserExclusiveAccessContext(
+-      const WebUIBrowserExclusiveAccessContext&) = delete;
+-  WebUIBrowserExclusiveAccessContext& operator=(
+-      const WebUIBrowserExclusiveAccessContext&) = delete;
+-  ~WebUIBrowserExclusiveAccessContext() override;
+-
+-  // Called when the widget's show state changes (e.g., entering/exiting
+-  // fullscreen).
+-  void OnWidgetShowStateChanged();
+-
+-  // ExclusiveAccessContext:
+-  Profile* GetProfile() override;
+-  void EnterFullscreen(const url::Origin& origin,
+-                       ExclusiveAccessBubbleType bubble_type,
+-                       FullscreenTabParams fullscreen_tab_params) override;
+-  void ExitFullscreen() override;
+-  void UpdateExclusiveAccessBubble(
+-      const ExclusiveAccessBubbleParams& params,
+-      ExclusiveAccessBubbleHideCallback first_hide_callback) override;
+-  bool IsExclusiveAccessBubbleDisplayed() const override;
+-  void OnExclusiveAccessUserInput() override;
+-  content::WebContents* GetWebContentsForExclusiveAccess() override;
+-  bool CanUserEnterFullscreen() const override;
+-  bool CanUserExitFullscreen() const override;
+-  bool IsFullscreen() const override;
+-
+-  // ExclusiveAccessBubbleViewsContext:
+-  ExclusiveAccessManager* GetExclusiveAccessManager() override;
+-  ui::AcceleratorProvider* GetAcceleratorProvider() override;
+-  gfx::NativeView GetBubbleParentView() const override;
+-  gfx::Rect GetClientAreaBoundsInScreen() const override;
+-  bool IsImmersiveModeEnabled() const override;
+-  gfx::Rect GetTopContainerBoundsInScreen() override;
+-  void DestroyAnyExclusiveAccessBubble() override;
+-
+- private:
+-  const raw_ptr<Profile> profile_;
+-  const raw_ptr<BrowserWindowInterface> browser_;
+-  const raw_ptr<TabStripModel> tab_strip_model_;
+-  const raw_ptr<views::Widget> widget_;
+-  const raw_ptr<ui::AcceleratorProvider> accelerator_provider_;
+-
+-  std::unique_ptr<ExclusiveAccessBubbleViews> exclusive_access_bubble_;
+-
+-  // Tracks the task to asynchronously destroy the exclusive access bubble.
+-  base::CancelableTaskTracker exclusive_access_bubble_cancelable_task_tracker_;
+-  std::optional<base::CancelableTaskTracker::TaskId>
+-      exclusive_access_bubble_destruction_task_id_;
+-
+-  ui::ScopedUnownedUserData<WebUIBrowserExclusiveAccessContext>
+-      scoped_unowned_user_data_;
+-
+-  base::WeakPtrFactory<WebUIBrowserExclusiveAccessContext> weak_ptr_factory_{
+-      this};
+-};
+-
+-#endif  // CHROME_BROWSER_UI_WEBUI_BROWSER_WEBUI_BROWSER_EXCLUSIVE_ACCESS_CONTEXT_H_
+diff --git a/chrome/browser/ui/webui_browser/webui_browser_modal_dialog_host.cc b/chrome/browser/ui/webui_browser/webui_browser_modal_dialog_host.cc
+deleted file mode 100644
+--- a/chrome/browser/ui/webui_browser/webui_browser_modal_dialog_host.cc
++++ /dev/null
+@@ -1,59 +0,0 @@
+-// Copyright 2025 The Chromium Authors
+-// Use of this source code is governed by a BSD-style license that can be
+-// found in the LICENSE file.
+-
+-#include "chrome/browser/ui/webui_browser/webui_browser_modal_dialog_host.h"
+-
+-#include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
+-#include "chrome/browser/ui/webui_browser/webui_browser_window.h"
+-#include "ui/gfx/native_ui_util.h"
+-
+-WebUIBrowserModalDialogHost::WebUIBrowserModalDialogHost(
+-    WebUIBrowserWindow* window)
+-    : browser_window_(window) {}
+-
+-WebUIBrowserModalDialogHost::~WebUIBrowserModalDialogHost() {
+-  observers_.Notify(&web_modal::ModalDialogHostObserver::OnHostDestroying);
+-}
+-
+-void WebUIBrowserModalDialogHost::NotifyPositionRequiresUpdate() {
+-  observers_.Notify(
+-      &web_modal::ModalDialogHostObserver::OnPositionRequiresUpdate);
+-}
+-
+-gfx::Size WebUIBrowserModalDialogHost::GetMaximumDialogSize() {
+-  return browser_window_->GetContentsBoundsInScreen().size();
+-}
+-
+-gfx::NativeView WebUIBrowserModalDialogHost::GetHostView() const {
+-  return gfx::GetViewForWindow(browser_window_->GetNativeWindow());
+-}
+-
+-bool WebUIBrowserModalDialogHost::ShouldActivateDialog() const {
+-  // ref. same in BrowerViewLayout:::WebContentsModalDialogHostViews.
+-  return GlobalBrowserCollection::GetInstance()->GetLastActiveBrowser() ==
+-         browser_window_->browser();
+-}
+-
+-gfx::Point WebUIBrowserModalDialogHost::GetDialogPosition(
+-    const gfx::Size& size) {
+-  gfx::Rect contents_bounds = browser_window_->GetContentsBoundsInScreen();
+-  gfx::Rect window_bounds = browser_window_->GetBounds();
+-
+-  // We're expected to provide coordinates relative to the hosting view.
+-  contents_bounds -= window_bounds.OffsetFromOrigin();
+-
+-  return gfx::Point(
+-      contents_bounds.x() + (contents_bounds.width() - size.width()) / 2,
+-      contents_bounds.y() - 10);
+-}
+-
+-void WebUIBrowserModalDialogHost::AddObserver(
+-    web_modal::ModalDialogHostObserver* observer) {
+-  observers_.AddObserver(observer);
+-}
+-
+-void WebUIBrowserModalDialogHost::RemoveObserver(
+-    web_modal::ModalDialogHostObserver* observer) {
+-  observers_.RemoveObserver(observer);
+-}
+diff --git a/chrome/browser/ui/webui_browser/webui_browser_modal_dialog_host.h b/chrome/browser/ui/webui_browser/webui_browser_modal_dialog_host.h
+deleted file mode 100644
+--- a/chrome/browser/ui/webui_browser/webui_browser_modal_dialog_host.h
++++ /dev/null
+@@ -1,36 +0,0 @@
+-// Copyright 2025 The Chromium Authors
+-// Use of this source code is governed by a BSD-style license that can be
+-// found in the LICENSE file.
+-
+-#ifndef CHROME_BROWSER_UI_WEBUI_BROWSER_WEBUI_BROWSER_MODAL_DIALOG_HOST_H_
+-#define CHROME_BROWSER_UI_WEBUI_BROWSER_WEBUI_BROWSER_MODAL_DIALOG_HOST_H_
+-
+-#include "base/observer_list.h"
+-#include "components/web_modal/web_contents_modal_dialog_host.h"
+-
+-class WebUIBrowserWindow;
+-
+-class WebUIBrowserModalDialogHost
+-    : public web_modal::WebContentsModalDialogHost {
+- public:
+-  explicit WebUIBrowserModalDialogHost(WebUIBrowserWindow* window);
+-  ~WebUIBrowserModalDialogHost() override;
+-
+-  // web_modal::WebContentsModalDialogHost:
+-  void NotifyPositionRequiresUpdate() override;
+-
+-  gfx::NativeView GetHostView() const override;
+-  gfx::Point GetDialogPosition(const gfx::Size& size) override;
+-  bool ShouldActivateDialog() const override;
+-  gfx::Size GetMaximumDialogSize() override;
+-
+-  void AddObserver(web_modal::ModalDialogHostObserver* observer) override;
+-  void RemoveObserver(web_modal::ModalDialogHostObserver* observer) override;
+-
+- private:
+-  base::ObserverList<web_modal::ModalDialogHostObserver> observers_;
+-
+-  raw_ptr<WebUIBrowserWindow> browser_window_;
+-};
+-
+-#endif  // CHROME_BROWSER_UI_WEBUI_BROWSER_WEBUI_BROWSER_MODAL_DIALOG_HOST_H_
+diff --git a/chrome/browser/ui/webui_browser/webui_browser_window.cc b/chrome/browser/ui/webui_browser/webui_browser_window.cc
+--- a/chrome/browser/ui/webui_browser/webui_browser_window.cc
++++ b/chrome/browser/ui/webui_browser/webui_browser_window.cc
+@@ -41,8 +41,8 @@
+ #include "chrome/browser/ui/webui/webui_toolbar/webui_toolbar_extensions_container.h"
+ #include "chrome/browser/ui/webui_browser/browser_elements_webui_browser.h"
+ #include "chrome/browser/ui/webui_browser/webui_browser_client_view.h"
+-#include "chrome/browser/ui/webui_browser/webui_browser_exclusive_access_context.h"
+-#include "chrome/browser/ui/webui_browser/webui_browser_modal_dialog_host.h"
++#include "chrome/browser/ui/views/exclusive_access/widget_exclusive_access_context.h"
++#include "chrome/browser/ui/web_modal/widget_modal_dialog_host.h"
+ #include "chrome/browser/ui/webui_browser/webui_browser_side_panel_ui.h"
+ #include "chrome/browser/ui/webui_browser/webui_browser_ui.h"
+ #include "chrome/browser/ui/webui_browser/webui_browser_web_contents_delegate.h"
+@@ -167,6 +167,11 @@
+   params.remove_standard_frame = true;
+ #endif
+   widget_->Init(std::move(params));
++  exclusive_access_context_ = std::make_unique<WidgetExclusiveAccessContext>(
++      browser_->GetProfile(), browser_, browser_->GetTabStripModel(),
++      widget_.get(), this,
++      base::BindRepeating(&WebUIBrowserWindow::OnFullscreenChanged,
++                          base::Unretained(this)));
+   widget_->SetNativeWindowProperty(kWebUIBrowserWindowKey, this);
+   widget_->MakeCloseSynchronous(base::BindOnce(
+       &WebUIBrowserWindow::OnWindowCloseRequested, base::Unretained(this)));
+@@ -185,7 +190,11 @@
+       WebShellWebContentsUserData::Key,
+       std::make_unique<WebShellWebContentsUserData>(this));
+ 
+-  modal_dialog_host_ = std::make_unique<WebUIBrowserModalDialogHost>(this);
++  modal_dialog_host_ = std::make_unique<WidgetModalDialogHost>(
++      *browser_, *widget_,
++      base::BindRepeating(&WebUIBrowserWindow::GetContentsBoundsInScreen,
++                          base::Unretained(this)),
++      /*top_offset=*/-10);
+   icon_table_ = std::make_unique<webui_toolbar::IconTable>(this);
+   extensions_container_ = std::make_unique<WebUIToolbarExtensionsContainer>(
+       *browser_, widget_.get(), ui_web_contents->GetWeakPtr(),
+@@ -236,6 +245,7 @@
+   // it wants to de-register itself for focus stuff.
+   scoped_extensions_container_user_data_.reset();
+   extensions_container_.reset();
++  exclusive_access_context_.reset();
+   widget_->RemoveObserver(this);
+   widget_.reset();
+ }
+@@ -635,9 +645,7 @@
+   return content_region ? content_region->GetScreenBounds() : gfx::Rect();
+ }
+ 
+-void WebUIBrowserWindow::ProcessFullscreen(bool fullscreen) {
+-  widget_->SetFullscreen(fullscreen);
+-
++void WebUIBrowserWindow::OnFullscreenChanged(bool fullscreen) {
+   auto* manager = ExclusiveAccessManager::From(browser_);
+   if (!manager) {
+     return;
+@@ -658,10 +666,6 @@
+   if (webui_browser::mojom::Page* page = GetWebUIBrowserUI()->page()) {
+     page->OnFullscreenModeChanged(fullscreen, context);
+   }
+-
+-  ExclusiveAccessManager::From(browser_)
+-      ->fullscreen_controller()
+-      ->WindowFullscreenStateChanged();
+ }
+ 
+ void WebUIBrowserWindow::DeleteBrowserWindow() {
+@@ -1131,7 +1135,7 @@
+ }
+ 
+ ExclusiveAccessContext* WebUIBrowserWindow::GetExclusiveAccessContext() {
+-  return WebUIBrowserExclusiveAccessContext::From(browser_);
++  return exclusive_access_context_.get();
+ }
+ 
+ std::string WebUIBrowserWindow::GetWorkspace() const {
+diff --git a/chrome/browser/ui/webui_browser/webui_browser_window.h b/chrome/browser/ui/webui_browser/webui_browser_window.h
+--- a/chrome/browser/ui/webui_browser/webui_browser_window.h
++++ b/chrome/browser/ui/webui_browser/webui_browser_window.h
+@@ -33,10 +33,11 @@
+ class BrowserWindowInterface;
+ class ExtensionsContainer;
+ class WebUIToolbarExtensionsContainer;
+-class WebUIBrowserModalDialogHost;
+ class WebUIBrowserSidePanelUI;
+ class WebUIBrowserUI;
+ class WebUIBrowserWebContentsDelegate;
++class WidgetExclusiveAccessContext;
++class WidgetModalDialogHost;
+ class WebUIStubLocationBar;
+ 
+ // A BrowserWindow implementation that uses WebUI for its primary UI. It still
+@@ -236,7 +237,6 @@
+ 
+  private:
+   class WidgetDelegate;
+-  friend class WebUIBrowserExclusiveAccessContext;
+ 
+   // Called by BrowserWindowThemeObserver when the theme changes.
+   void UserChangedTheme(BrowserThemeChangeType theme_change_type);
+@@ -244,8 +244,7 @@
+   // Called by BrowserWindowZoomObserver when zoom changes on the active tab.
+   void ZoomChangedForActiveTab(bool can_show_bubble);
+ 
+-  // Called by ExclusiveAccessContext to enter or exit fullscreen.
+-  void ProcessFullscreen(bool fullscreen);
++  void OnFullscreenChanged(bool fullscreen);
+ 
+   // Creates and returns the native widget.
+   // Note that this class uses CLIENT_OWNS_WIDGET ownership model whereby
+@@ -291,6 +290,7 @@
+   std::unique_ptr<WebUIBrowserWebContentsDelegate> web_contents_delegate_;
+   std::unique_ptr<WidgetDelegate> widget_delegate_;
+   std::unique_ptr<views::Widget> widget_;
++  std::unique_ptr<WidgetExclusiveAccessContext> exclusive_access_context_;
+   raw_ptr<views::WebView> web_view_ = nullptr;
+   std::unique_ptr<WebUIStubLocationBar> location_bar_;
+ 
+@@ -299,7 +299,7 @@
+   std::map<ui::Accelerator, int> accelerator_table_;
+   ui::AcceleratorManager accelerator_manager_;
+ 
+-  std::unique_ptr<WebUIBrowserModalDialogHost> modal_dialog_host_;
++  std::unique_ptr<WidgetModalDialogHost> modal_dialog_host_;
+   std::unique_ptr<webui_toolbar::IconTable> icon_table_;
+   std::unique_ptr<WebUIToolbarExtensionsContainer> extensions_container_;
+   std::unique_ptr<ui::ScopedUnownedUserData<ExtensionsContainer>>

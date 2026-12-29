@@ -1,0 +1,107 @@
+source_set("browser_page_view") {
+  public = [ "browser_page_view.h" ]
+  sources = [ "browser_page_view.cc" ]
+  public_deps = [
+    "//chrome/browser/ui/tabs:tab_strip_model_observer",
+    "//chrome/browser/ui/views/frame:contents_web_view",
+  ]
+  deps = [
+    "//chrome/browser/ui/tabs:tab_strip",
+    "//chrome/browser/ui/views/frame:web_contents_close_handler",
+    "//components/tabs:public",
+    "//content/public/browser",
+    "//ui/base/metadata",
+    "//ui/views",
+  ]
+}
+
+source_set("browser_window_widget") {
+  public = [ "browser_window_widget.h" ]
+  sources = [
+    "browser_toolbar.cc",
+    "browser_toolbar.h",
+    "browser_window_widget.cc",
+  ]
+  public_deps = [
+    "//base",
+    "//chrome/browser/ui:browser_window_header",
+    "//ui/base",
+    "//ui/views",
+    "//ui/views/controls/webview",
+  ]
+  deps = [
+    ":browser_page_view",
+    "//base:i18n",
+    "//chrome/app:command_ids",
+    "//chrome/browser/app_mode",
+    "//chrome/browser/autocomplete",
+    "//chrome/browser/ui:browser_tabstrip",
+    "//chrome/browser/ui:view_ids",
+    "//chrome/browser/ui/extensions",
+    "//chrome/browser/ui/toolbar",
+    "//chrome/common:constants",
+    "//components/omnibox/browser",
+    "//components/tabs:public",
+    "//ui/color",
+    "//ui/events",
+    "//ui/menus",
+    "//url",
+    "//chrome/browser/devtools",
+    "//chrome/browser/devtools:devtools_contents_resizing_strategy",
+    "//chrome/browser/enterprise",
+    "//chrome/browser/enterprise/data_protection:data_protection_view_lib",
+    "//chrome/browser/enterprise/isolated_mode",
+    "//chrome/browser/picture_in_picture",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/themes",
+    "//chrome/browser/ui:accelerator_table",
+    "//chrome/browser/ui:browser_command_controller",
+    "//chrome/browser/ui:browser_commands",
+    "//chrome/browser/ui:browser_init_state",
+    "//chrome/browser/ui:chrome_pages",
+    "//chrome/browser/ui:browser_window_state",
+    "//chrome/browser/ui:unload_controller",
+    "//chrome/browser/ui/browser_active_state_manager",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/find_bar",
+    "//chrome/browser/ui/interaction",
+    "//chrome/browser/ui/tabs:tab_strip",
+    "//chrome/browser/ui/views:theme_profile_key",
+    "//chrome/browser/ui/views:find_bar_views",
+    "//chrome/browser/ui/views:incognito_clear_browsing_data_dialog",
+    "//chrome/browser/ui/views:intent_picker_bubble_view",
+    "//chrome/browser/ui/views/accessibility",
+    "//chrome/browser/ui/views/bookmarks",
+    "//chrome/browser/ui/views/download",
+    "//chrome/browser/ui/views:status_bubble",
+    "//chrome/browser/ui/views/exclusive_access",
+    "//chrome/browser/ui/views/extensions:extensions_container_views",
+    "//chrome/browser/ui/views/eye_dropper",
+    "//chrome/browser/ui/views/frame:scrim_view",
+    "//chrome/browser/ui/views/fullscreen_control",
+    "//chrome/browser/ui/views/interaction:impl",
+    "//chrome/browser/ui/views/translate",
+    "//chrome/browser/ui/web_applications",
+    "//chrome/browser/ui/web_modal:widget_modal_dialog_host",
+    "//chrome/browser/ui/webui/webui_toolbar:extensions_container",
+    "//chrome/browser/ui/window_metadata",
+    "//chrome/browser/ui/window_sizer",
+    "//components/input",
+    "//components/strings:components_strings",
+    "//content/public/browser",
+    "//ui/content_accelerators",
+    "//ui/aura",
+    "//ui/display",
+    "//ui/gfx",
+  ]
+}
+
+source_set("browser_window_factory") {
+  sources = [ "browser_window_factory.cc" ]
+  public_deps = [ ":browser_window_widget" ]
+  deps = [
+    "//chrome/browser/ui:browser_window_deleter",
+    "//chrome/browser/ui/browser_window",
+    "//ui/aura",
+  ]
+}
